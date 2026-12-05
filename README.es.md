@@ -1,10 +1,18 @@
 # Estudio de Widgets
 
-[English](README.md) · **Español**
+[English](README.md) · **Español** · [☕ Apóyalo en Ko-fi](https://ko-fi.com/jesusdavidgarciahernandez)
 
 Programa para crear y personalizar widgets de [Rainmeter](https://www.rainmeter.net/) sin editar archivos `.ini` a mano. Está en español e inglés (sigue el idioma de Windows; se cambia abajo en la barra lateral).
 
 ![Lienzo](docs/canvas.png)
+
+## Apoya el proyecto
+
+Estudio de Widgets es gratis y de código abierto. Si te sirve:
+
+- ☕ [Invítame un café en Ko-fi](https://ko-fi.com/jesusdavidgarciahernandez): me ayuda a seguir mejorándolo.
+- ⭐ Dale una estrella al repositorio para que más gente de Rainmeter lo encuentre.
+- Reporta errores o ideas en [Issues](../../issues).
 
 ## Cómo abrirlo
 

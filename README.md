@@ -1,6 +1,6 @@
 # Estudio de Widgets
 
-**English** · [Español](README.es.md)
+**English** · [Español](README.es.md) · [☕ Support on Ko-fi](https://ko-fi.com/jesusdavidgarciahernandez)
 
 A free visual editor for [Rainmeter](https://www.rainmeter.net/) skins. Build widgets from scratch or change the ones you already have with the mouse, and see every change live on your desktop, without editing `.ini` files by hand.
 
@@ -43,6 +43,7 @@ Tools: `listar_temas`, `ver_widget`, `crear_widget`, `agregar`, `cambiar`, `borr
 
 Estudio de Widgets is free and open source. If it saves you time:
 
+- ☕ [Buy me a coffee on Ko-fi](https://ko-fi.com/jesusdavidgarciahernandez) — it helps me keep improving it.
 - ⭐ Star the repository so more Rainmeter users find it.
 - Report bugs or ideas in [Issues](../../issues).
 - Share what you build with it.
