@@ -15,6 +15,9 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+from . import idioma
+from .idioma import tv
+
 FUENTE_ICONOS = "Segoe Fluent Icons"
 # fuentes que trae Windows: no hace falta copiarlas al tema
 FUENTES_DE_WINDOWS = {"segoe fluent icons", "segoe mdl2 assets", "segoe ui symbol", "holo mdl2 assets",
@@ -181,17 +184,33 @@ def _normalizar(texto: str) -> str:
     return "".join(c for c in sin_tildes if unicodedata.category(c) != "Mn")
 
 
+def _nombres(i: Icono, en_ingles: bool) -> list[str]:
+    """Nombre normalizado del ícono; en inglés, también su nombre en inglés."""
+    return [_normalizar(i.nombre)] + ([_normalizar(tv(i.nombre))] if en_ingles else [])
+
+
+def _donde_buscar(i: Icono, en_ingles: bool) -> str:
+    """Nombre, palabras y grupo; en inglés se suman los de inglés (y se sigue pudiendo buscar en español)."""
+    texto = f"{i.nombre} {i.palabras} {i.grupo}"
+    if en_ingles:
+        from .traducciones.iconos import PALABRAS
+        texto += f" {tv(i.nombre)} {PALABRAS.get(i.nombre, '')} {tv(i.grupo)}"
+    return _normalizar(texto)
+
+
 def buscar(texto: str, catalogo: list[Icono] = CATALOGO) -> list[Icono]:
-    """Íconos del catálogo cuyo nombre o palabras contengan todas las palabras buscadas (sin importar tildes)."""
+    """Íconos del catálogo cuyo nombre o palabras contengan todas las palabras buscadas (sin importar tildes).
+    Con la interfaz en inglés también vale el nombre y las palabras en inglés («music», «folder»)."""
     palabras = _normalizar(texto).split()
     if not palabras:
         return list(catalogo)
-    encontrados = [i for i in catalogo
-                   if all(p in _normalizar(f"{i.nombre} {i.palabras} {i.grupo}") for p in palabras)]
+    en_ingles = idioma.idioma() != "es"
+    encontrados = [i for i in catalogo if all(p in _donde_buscar(i, en_ingles) for p in palabras)]
     # primero los que lo tienen en el nombre (y, entre ellos, los que empiezan así)
     def orden(i):
-        nombre = _normalizar(i.nombre)
-        return (not all(p in nombre for p in palabras), not nombre.startswith(palabras[0]))
+        nombres = _nombres(i, en_ingles)
+        return (not any(all(p in n for p in palabras) for n in nombres),
+                not any(n.startswith(palabras[0]) for n in nombres))
     return sorted(encontrados, key=orden)
 
 

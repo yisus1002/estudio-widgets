@@ -14,14 +14,14 @@ AppVersion={#Version}
 AppVerName={#Nombre} {#Version}
 AppPublisher={#Nombre}
 VersionInfoVersion={#Version}
-VersionInfoDescription=Instalador de {#Nombre}
+VersionInfoDescription={#Nombre} Setup
 ; por usuario y sin pedir permisos de administrador (se puede elegir «para todos» en el asistente)
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 DefaultDirName={autopf}\{#Nombre}
 DisableProgramGroupPage=yes
 OutputDir=salida
-OutputBaseFilename=EstudioWidgets-{#Version}-Instalador
+OutputBaseFilename=EstudioWidgets-{#Version}-Setup
 SetupIconFile=..\estudio\recursos\icono.ico
 UninstallDisplayIcon={app}\{#Exe}
 UninstallDisplayName={#Nombre}
@@ -31,9 +31,17 @@ WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 CloseApplications=yes
+; elige solo el idioma de Windows; pregunta únicamente si no es español ni inglés
+ShowLanguageDialog=auto
 
 [Languages]
+; el asistente sale en el idioma de Windows (español o inglés)
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
+Name: "en"; MessagesFile: "compiler:Default.isl"
+
+[CustomMessages]
+es.FaltaRainmeter=Estudio de Widgets necesita Rainmeter para mostrar los widgets en el escritorio.%n%nDescárgalo gratis desde rainmeter.net y luego abre Estudio de Widgets.
+en.FaltaRainmeter=Estudio de Widgets needs Rainmeter to show widgets on the desktop.%n%nDownload it for free from rainmeter.net and then open Estudio de Widgets.
 
 [Tasks]
 Name: "escritorio"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
@@ -64,7 +72,5 @@ end;
 procedure CurPageChanged(CurPageID: Integer);
 begin
   if (CurPageID = wpFinished) and not RainmeterInstalado then
-    MsgBox('Estudio de Widgets necesita Rainmeter para mostrar los widgets en el escritorio.' + #13#10#13#10 +
-           'Descárgalo gratis desde rainmeter.net y luego abre Estudio de Widgets.',
-           mbInformation, MB_OK);
+    MsgBox(CustomMessage('FaltaRainmeter'), mbInformation, MB_OK);
 end;

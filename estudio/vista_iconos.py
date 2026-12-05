@@ -6,6 +6,7 @@ import tkinter as tk
 import customtkinter as ctk
 
 from .iconos import CATALOGO, FUENTE_ICONOS, buscar, fuentes_de_iconos, glifos, _normalizar
+from .idioma import idioma, t, tv
 
 FUENTE = "Segoe UI"
 GRIS = ("gray40", "gray65")
@@ -27,6 +28,18 @@ def glifos_de(familia: str) -> tuple[int, ...]:
     return _GLIFOS[familia]
 
 
+def buscar_mostrado(texto: str) -> list:
+    """buscar() en el catálogo en español y, si la interfaz está en inglés, también en los nombres mostrados."""
+    lista = buscar(texto)
+    palabras = _normalizar(texto).split()
+    if idioma() == "es" or not palabras:
+        return lista
+    vistos = {i.codigo for i in lista}
+    propios = [i for i in CATALOGO if i.codigo not in vistos
+               and all(p in _normalizar(f"{tv(i.nombre)} {tv(i.grupo)}") for p in palabras)]
+    return propios + lista
+
+
 class SelectorIcono(ctk.CTkToplevel):
     """al_elegir(codigo, familia) se llama al pulsar «Usar este ícono» (o doble clic / Enter)."""
 
@@ -34,7 +47,7 @@ class SelectorIcono(ctk.CTkToplevel):
 
     def __init__(self, padre, al_elegir, familia: str = FUENTE_ICONOS, codigo: int | None = None):
         super().__init__(padre)
-        self.title("Elegir ícono")
+        self.title(t("Elegir ícono"))
         self.geometry("860x620")
         self.minsize(720, 480)
         self.transient(padre.winfo_toplevel())
@@ -53,10 +66,10 @@ class SelectorIcono(ctk.CTkToplevel):
         arriba = ctk.CTkFrame(self, fg_color="transparent")
         arriba.pack(fill="x", padx=16, pady=(16, 8))
         self.buscar = ctk.CTkEntry(arriba, height=36,
-                                   placeholder_text="Buscar en español: música, carpeta, apagar, wifi, reloj…")
+                                   placeholder_text=t("Buscar en español: música, carpeta, apagar, wifi, reloj…"))
         self.buscar.pack(side="left", fill="x", expand=True)
         self.buscar.bind("<KeyRelease>", lambda _e: self._llenar())
-        ctk.CTkLabel(arriba, text="Letra de íconos:", text_color=GRIS).pack(side="left", padx=(14, 6))
+        ctk.CTkLabel(arriba, text=t("Letra de íconos:"), text_color=GRIS).pack(side="left", padx=(14, 6))
         self.menu_fuente = ctk.CTkOptionMenu(arriba, values=fuentes, width=190, command=lambda _f: self._cambiar_fuente())
         self.menu_fuente.set(familia)
         self.menu_fuente.pack(side="left")
@@ -83,15 +96,15 @@ class SelectorIcono(ctk.CTkToplevel):
         self.vista.pack(side="left")
         textos = ctk.CTkFrame(abajo, fg_color="transparent")
         textos.pack(side="left", padx=10)
-        self.nombre = ctk.CTkLabel(textos, text="Elige un ícono", font=(FUENTE, 15, "bold"), anchor="w")
+        self.nombre = ctk.CTkLabel(textos, text=t("Elige un ícono"), font=(FUENTE, 15, "bold"), anchor="w")
         self.nombre.pack(fill="x")
-        self.detalle = ctk.CTkLabel(textos, text="Clic para verlo · doble clic para usarlo", text_color=GRIS,
+        self.detalle = ctk.CTkLabel(textos, text=t("Clic para verlo · doble clic para usarlo"), text_color=GRIS,
                                     anchor="w")
         self.detalle.pack(fill="x")
-        self.boton = ctk.CTkButton(abajo, text="Usar este ícono", width=160, height=36,
+        self.boton = ctk.CTkButton(abajo, text=t("Usar este ícono"), width=160, height=36,
                                    font=(FUENTE, 13, "bold"), command=self._aceptar, state="disabled")
         self.boton.pack(side="right")
-        ctk.CTkButton(abajo, text="Cancelar", width=100, height=36, fg_color="transparent", border_width=1,
+        ctk.CTkButton(abajo, text=t("Cancelar"), width=100, height=36, fg_color="transparent", border_width=1,
                       command=self.destroy).pack(side="right", padx=10)
         self.bind("<Return>", lambda _e: self._aceptar())
         self.bind("<Escape>", lambda _e: self.destroy())
@@ -130,7 +143,10 @@ class SelectorIcono(ctk.CTkToplevel):
             w.destroy()
         nombres = ([TODOS] + GRUPOS if self.con_nombres else []) + [TODA_LA_LETRA]
         for g in nombres:
-            texto = f"{g}  ({len(glifos_de(self.familia))})" if g == TODA_LA_LETRA else g
+            if g == TODA_LA_LETRA:
+                texto = t("Todos los de la letra  ({n})", n=len(glifos_de(self.familia)))
+            else:
+                texto = t("Todos") if g == TODOS else tv(g)      # g sigue en español: es la clave del grupo
             ctk.CTkButton(self.grupos, text=texto, anchor="w", height=28, font=(FUENTE, 12),
                           fg_color=("gray75", "gray30") if g == self.grupo else "transparent",
                           text_color=("gray10", "gray90"), hover_color=("gray80", "gray30"),
@@ -149,15 +165,16 @@ class SelectorIcono(ctk.CTkToplevel):
             items = []
             for c in glifos_de(self.familia):
                 icono = POR_CODIGO.get(c) if self.con_nombres else None
-                items.append((c, icono.nombre if icono else f"{c:04X}"))
+                items.append((c, tv(icono.nombre) if icono else f"{c:04X}"))
             if texto:
-                t = _normalizar(texto)
+                buscado = _normalizar(texto)
                 items = [(c, n) for c, n in items
-                         if t in _normalizar(n) or t.upper() in f"{c:04X}"
-                         or (c in POR_CODIGO and self.con_nombres and t in _normalizar(POR_CODIGO[c].palabras))]
+                         if buscado in _normalizar(n) or buscado.upper() in f"{c:04X}"
+                         or (c in POR_CODIGO and self.con_nombres
+                             and buscado in _normalizar(f"{POR_CODIGO[c].nombre} {POR_CODIGO[c].palabras}"))]
         else:
-            lista = buscar(texto) if texto else [i for i in CATALOGO if self.grupo in (TODOS, i.grupo)]
-            items = [(i.codigo, i.nombre) for i in lista if not existentes or i.codigo in existentes]
+            lista = buscar_mostrado(texto) if texto else [i for i in CATALOGO if self.grupo in (TODOS, i.grupo)]
+            items = [(i.codigo, tv(i.nombre)) for i in lista if not existentes or i.codigo in existentes]
         self.items = items
         self._pintar()
 
@@ -182,7 +199,7 @@ class SelectorIcono(ctk.CTkToplevel):
         c.configure(scrollregion=(0, 0, columnas * self.CW, max(filas * self.CH, c.winfo_height())))
         if not self.items:
             c.create_text(20, 20, anchor="nw", fill=self.suave, font=(FUENTE, 12),
-                          text="No hay íconos con ese nombre. Prueba otra palabra o mira «Todos los de la letra».")
+                          text=t("No hay íconos con ese nombre. Prueba otra palabra o mira «Todos los de la letra»."))
         self._mostrar()
 
     def _clic(self, ev):
@@ -199,9 +216,10 @@ class SelectorIcono(ctk.CTkToplevel):
             return
         icono = POR_CODIGO.get(self.codigo) if self.con_nombres else None
         self.vista.configure(text=chr(self.codigo), font=(self.familia, 40))
-        self.nombre.configure(text=icono.nombre if icono else f"Ícono {self.codigo:04X}")
-        self.detalle.configure(text=f"{self.familia}  ·  código {self.codigo:04X}"
-                                    + (f"  ·  {icono.grupo}" if icono else ""))
+        self.nombre.configure(text=tv(icono.nombre) if icono else t("Ícono {codigo}", codigo=f"{self.codigo:04X}"))
+        self.detalle.configure(text=t("{familia}  ·  código {codigo}", familia=self.familia,
+                                      codigo=f"{self.codigo:04X}")
+                                    + (f"  ·  {tv(icono.grupo)}" if icono else ""))
         self.boton.configure(state="normal")
 
     def _aceptar(self):

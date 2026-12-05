@@ -16,6 +16,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from .idioma import t
+
 NOMBRE = "estudio-widgets"
 EXE_IA = "EstudioWidgets-IA.exe"
 RAIZ = Path(__file__).resolve().parent.parent
@@ -57,7 +59,7 @@ class Cliente:
     nombre: str
     config: Path              # archivo de configuración (puede no existir aún)
     instalado: bool
-    reiniciar: str            # qué hacer para que tome el cambio
+    reiniciar: str            # qué hacer para que tome el cambio (ya traducido; nombre sigue en español)
     formato: str = "mcpServers"   # «mcpServers» (Claude, Cursor, LM Studio), «servers» (VS Code), «continue» (YAML)
 
     @property
@@ -97,18 +99,18 @@ def clientes(appdata: Path | None = None, localappdata: Path | None = None,
     lmstudio = inicio / ".lmstudio"
     return [
         Cliente("Claude Desktop", claude / "claude_desktop_config.json", claude.is_dir(),
-                "Cierra Claude Desktop por completo (también desde el ícono junto al reloj) y ábrelo de nuevo."),
+                t("Cierra Claude Desktop por completo (también desde el ícono junto al reloj) y ábrelo de nuevo.")),
         Cliente("VS Code (Copilot)", vscode / "mcp.json", vscode.is_dir(),
-                "En VS Code abre el chat en modo Agente; en el ícono de herramientas aparece «estudio-widgets». "
-                "Para usar un modelo local, elige uno de Ollama en el selector de modelos (o abre VS Code con "
-                "«ollama launch vscode»).", "servers"),
+                t("En VS Code abre el chat en modo Agente; en el ícono de herramientas aparece «estudio-widgets». "
+                  "Para usar un modelo local, elige uno de Ollama en el selector de modelos (o abre VS Code con "
+                  "«ollama launch vscode»)."), "servers"),
         Cliente("Continue (VS Code)", continuar / "config.yaml", continuar.is_dir(),
-                "En Continue usa el modo Agent con un modelo que sepa usar herramientas (por ejemplo uno de "
-                "Ollama como qwen2.5-coder:7b; agrégalo en la configuración de modelos de Continue).", "continue"),
-        Cliente("Cursor", inicio / ".cursor" / "mcp.json", (inicio / ".cursor").is_dir(), "Reinicia Cursor."),
+                t("En Continue usa el modo Agent con un modelo que sepa usar herramientas (por ejemplo uno de "
+                  "Ollama como qwen2.5-coder:7b; agrégalo en la configuración de modelos de Continue)."), "continue"),
+        Cliente("Cursor", inicio / ".cursor" / "mcp.json", (inicio / ".cursor").is_dir(), t("Reinicia Cursor.")),
         Cliente("LM Studio (IA local)", lmstudio / "mcp.json", lmstudio.is_dir(),
-                "En LM Studio, abre un chat y activa «estudio-widgets» en el menú de herramientas (Program). "
-                "Usa un modelo que sepa usar herramientas, como Qwen 3 o Llama 3.1 de 8B o más."),
+                t("En LM Studio, abre un chat y activa «estudio-widgets» en el menú de herramientas (Program). "
+                  "Usa un modelo que sepa usar herramientas, como Qwen 3 o Llama 3.1 de 8B o más.")),
     ]
 
 
@@ -126,10 +128,11 @@ def _leer(ruta: Path) -> dict:
     try:
         datos = json.loads(ruta.read_text(encoding="utf-8-sig"))
     except (json.JSONDecodeError, UnicodeDecodeError) as e:
-        raise ErrorConexion(f"La configuración de {ruta.name} tiene comentarios o un error y no la toqué ({e}). "
-                            "Copia el fragmento de abajo y pégalo tú mismo.") from None
+        raise ErrorConexion(t("La configuración de {archivo} tiene comentarios o un error y no la toqué ({error}). "
+                              "Copia el fragmento de abajo y pégalo tú mismo.", archivo=ruta.name, error=e)) from None
     if not isinstance(datos, dict):
-        raise ErrorConexion(f"La configuración de {ruta.name} no tiene el formato esperado; no la toqué.")
+        raise ErrorConexion(t("La configuración de {archivo} no tiene el formato esperado; no la toqué.",
+                              archivo=ruta.name))
     return datos
 
 
@@ -149,7 +152,8 @@ def _escribir(ruta: Path, datos: dict) -> None:
 def _servidores(cliente: Cliente, datos: dict) -> dict:
     servidores = datos.setdefault(cliente.formato, {})
     if not isinstance(servidores, dict):
-        raise ErrorConexion(f"«{cliente.formato}» no tiene el formato esperado; no toqué la configuración.")
+        raise ErrorConexion(t("«{clave}» no tiene el formato esperado; no toqué la configuración.",
+                              clave=cliente.formato))
     return servidores
 
 
@@ -191,8 +195,8 @@ def conectar(cliente: Cliente) -> None:
     if cliente.formato == "continue":
         texto = _BLOQUE.sub("\n", _leer_texto(cliente.config)).rstrip("\n")
         if re.search(r"^mcpServers\s*:", texto, re.M):
-            raise ErrorConexion("La configuración de Continue ya tiene su propia lista «mcpServers»; no la "
-                                "toqué. Agrega «estudio-widgets» ahí a mano con el comando de abajo.")
+            raise ErrorConexion(t("La configuración de Continue ya tiene su propia lista «mcpServers»; no la "
+                                  "toqué. Agrega «estudio-widgets» ahí a mano con el comando de abajo."))
         _guardar(cliente.config, (texto + "\n\n" if texto else "") + _bloque_continue())
         return
     datos = _leer(cliente.config)
@@ -225,11 +229,11 @@ def conectar_claude_code() -> str:
     programa, args = comando_servidor()
     exe = shutil.which("claude")
     if not exe:
-        raise ErrorConexion("No encontré el comando «claude».")
+        raise ErrorConexion(t("No encontré el comando «claude»."))
     r = subprocess.run([exe, "mcp", "add", "--scope", "user", NOMBRE, "--", programa, *args],
                        capture_output=True, text=True, timeout=60,
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     salida = (r.stdout + r.stderr).strip()
     if r.returncode != 0:
-        raise ErrorConexion(salida or "Claude Code no aceptó el comando.")
+        raise ErrorConexion(salida or t("Claude Code no aceptó el comando."))
     return salida

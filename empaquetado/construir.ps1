@@ -1,7 +1,7 @@
 ﻿# Genera el instalador de Estudio de Widgets:
 #   1. PyInstaller convierte la app en empaquetado\dist\EstudioWidgets\EstudioWidgets.exe
 #      (y el servidor MCP en EstudioWidgets-IA.exe, junto a ella)
-#   2. Inno Setup arma empaquetado\salida\EstudioWidgets-<versión>-Instalador.exe
+#   2. Inno Setup arma empaquetado\salida\EstudioWidgets-<versión>-Setup.exe
 # Uso (desde la carpeta del proyecto):  powershell -ExecutionPolicy Bypass -File empaquetado\construir.ps1
 $ErrorActionPreference = "Stop"
 $aqui = $PSScriptRoot
@@ -37,5 +37,5 @@ if ($LASTEXITCODE -ne 0) { throw "PyInstaller falló" }
 # --- 2. el instalador
 & $iscc /Q "/DVersion=$version" (Join-Path $aqui "instalador.iss")
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup falló" }
-$salida = Get-Item (Join-Path $aqui "salida\EstudioWidgets-$version-Instalador.exe")
+$salida = Get-Item (Join-Path $aqui "salida\EstudioWidgets-$version-Setup.exe")
 Write-Host ("Listo: {0}  ({1:N1} MB)" -f $salida.FullName, ($salida.Length / 1MB)) -ForegroundColor Green

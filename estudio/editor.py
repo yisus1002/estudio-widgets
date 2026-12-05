@@ -6,6 +6,8 @@ import tkinter as tk
 
 import customtkinter as ctk
 
+from .idioma import t, tv
+
 # ------------------------------------------------------------------ colores
 TEMA = {
     "fondo": "#1e1e1e", "texto": "#d4d4d4", "cursor": "#ffffff", "seleccion": "#264f78",
@@ -128,9 +130,10 @@ AYUDA_TIPOS = {
 def ayuda_para(linea: str) -> str:
     limpia = linea.strip()
     if _RE_SECCION.match(limpia):
-        return AYUDA_CLAVES.get(limpia.lower(), "Sección: un bloque con nombre. Puede ser una medida, un meter o un estilo.")
+        especial = AYUDA_CLAVES.get(limpia.lower())
+        return tv(especial) if especial else t("Sección: un bloque con nombre. Puede ser una medida, un meter o un estilo.")
     if limpia.startswith(";"):
-        return "Comentario: Rainmeter lo ignora. Úsalo para tus notas."
+        return t("Comentario: Rainmeter lo ignora. Úsalo para tus notas.")
     m = _RE_CLAVE.match(linea)
     if not m:
         return ""
@@ -140,7 +143,7 @@ def ayuda_para(linea: str) -> str:
     if base in _CLAVES_DE_TIPO:
         valor = linea[m.end():].strip().lower()
         texto = AYUDA_TIPOS.get(valor, texto)
-    return f"{clave}: {texto}" if texto else ""
+    return f"{clave}: {tv(texto)}" if texto else ""
 
 
 # ------------------------------------------------------------------ widget

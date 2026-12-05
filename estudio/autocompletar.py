@@ -10,6 +10,7 @@ import re
 from dataclasses import dataclass, field
 
 from .editor import AYUDA_CLAVES, AYUDA_TIPOS
+from .idioma import t, tv
 
 # ------------------------------------------------------------------ catálogo
 _DESC_EXTRA = {
@@ -141,7 +142,8 @@ BLOQUES = {  # etiqueta: (nombre de la sección, ayuda, líneas)
 
 def descripcion(clave: str) -> str:
     base = re.sub(r"\d+$", "", clave.lower())
-    return AYUDA_CLAVES.get(base) or _DESC_EXTRA.get(base, "")
+    texto = AYUDA_CLAVES.get(base) or _DESC_EXTRA.get(base, "")
+    return tv(texto) if texto else ""
 
 
 # ------------------------------------------------------------------ análisis
@@ -284,16 +286,16 @@ def sugerencias(ctx: Contexto, lineas: list[str], variables_externas: dict[str, 
         base = re.sub(r"\d+$", "", ctx.clave.lower())
         todas = secciones(lineas)
         if base in ("measurename",):
-            opciones = [n for n, t in todas.items() if t.startswith("measure")]
+            opciones = [n for n, tipo in todas.items() if tipo.startswith("measure")]
         elif base == "meterstyle":
-            opciones = [n for n, t in todas.items() if t == "nueva"]
+            opciones = [n for n, tipo in todas.items() if tipo == "nueva"]
         elif base in ("fontface",) and fuentes:
             opciones = ["#Fuente#"] + fuentes
         else:
             opciones = VALORES.get(base, [])
         items = []
         for v in opciones:
-            detalle = AYUDA_TIPOS.get(v.lower(), "") if base in ("meter", "measure") else ""
+            detalle = tv(AYUDA_TIPOS.get(v.lower(), "")) if base in ("meter", "measure") else ""
             items.append(Sugerencia(v, v, detalle, "valor"))
         return _filtrar(items, ctx.prefijo)
 
@@ -305,24 +307,24 @@ def sugerencias(ctx: Contexto, lineas: list[str], variables_externas: dict[str, 
         for n, valor in list(variables_locales(lineas).items()) + list(externas.items()):
             if n.lower() not in vistas:
                 vistas.add(n.lower())
-                detalle = f"Variable del tema  =  {valor}" if valor else "Variable del tema"
+                detalle = t("Variable del tema  =  {valor}", valor=valor) if valor else t("Variable del tema")
                 items.append(Sugerencia(n, f"{n}#", detalle, "variable"))
         for n, d in VARIABLES_INTEGRADAS.items():
-            items.append(Sugerencia(n, f"{n}#", d, "variable"))
+            items.append(Sugerencia(n, f"{n}#", tv(d), "variable"))
         return _filtrar(items, ctx.prefijo)
 
     if ctx.modo == "bang":
-        return _filtrar([Sugerencia(n, f"{n} ", d, "bang") for n, d in BANGS.items()], ctx.prefijo)
+        return _filtrar([Sugerencia(n, f"{n} ", tv(d), "bang") for n, d in BANGS.items()], ctx.prefijo)
 
     if ctx.modo == "ref":
-        items = [Sugerencia(n, f"{n}]", f"Valor de [{n}] (requiere DynamicVariables=1)", "ref")
-                 for n, t in secciones(lineas).items() if t.startswith("measure")]
+        items = [Sugerencia(n, f"{n}]", t("Valor de [{n}] (requiere DynamicVariables=1)", n=n), "ref")
+                 for n, tipo in secciones(lineas).items() if tipo.startswith("measure")]
         return _filtrar(items, ctx.prefijo)
 
     if ctx.modo == "bloque":
         items = []
         for etiqueta, (nombre, detalle, cuerpo) in BLOQUES.items():
             texto = f"[{nombre}]\n" + "\n".join(cuerpo)
-            items.append(Sugerencia(etiqueta, texto, detalle, "bloque", seleccionar=(1, 1 + len(nombre))))
+            items.append(Sugerencia(tv(etiqueta), texto, tv(detalle), "bloque", seleccionar=(1, 1 + len(nombre))))
         return _filtrar(items, ctx.prefijo)
     return []

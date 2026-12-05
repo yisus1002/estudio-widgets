@@ -20,7 +20,9 @@ import getpass
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import idioma
 from .archivos import UTF16, escribir_texto, leer_texto
+from .idioma import desde_mostrado, t, tv
 from .variables import ArchivoVariables, archivos_de_variables
 
 # ---------------------------------------------------------------- variables
@@ -65,7 +67,7 @@ def texto_variables_inc() -> str:
         "[Variables]",
     ]
     for clave, valor in VARIABLES_BASE.items():
-        lineas += [f"; {_AYUDAS[clave]}", f"{clave}={valor}", ""]
+        lineas += [f"; {tv(_AYUDAS[clave])}", f"{clave}={valor}", ""]
     return "\n".join(lineas)
 
 
@@ -169,7 +171,7 @@ def plantilla_por_defecto(tipo: str) -> str:
         return sistema()
     if tipo == "Accesos":
         return accesos(CATALOGO_ACCESOS[:6])
-    return nota("Pendientes", "• Revisar correo\n• Llamar a …")
+    return nota(t("Pendientes"), t("• Revisar correo\n• Llamar a …"))
 
 
 def crear_tema(carpeta_tema: Path, tipos: list[str], colores_de: Path | None = None) -> list[Path]:
@@ -235,8 +237,8 @@ TAMANOS_RELOJ = {"Pequeño": 48, "Mediano": 80, "Grande": 110}
 
 
 def reloj(saludo: bool = True, fecha: bool = True, tamano: str = "Mediano") -> str:
-    fs = TAMANOS_RELOJ.get(tamano, 80)
-    s = _cabecera("Reloj", "Hora grande, saludo y fecha en español.", extra="DynamicWindowSize=1\n")
+    fs = TAMANOS_RELOJ.get(desde_mostrado(tamano, TAMANOS_RELOJ), 80)
+    s = _cabecera(tv("Reloj"), t("Hora grande, saludo y fecha en español."), extra="DynamicWindowSize=1\n")
     s += """
 ; ---------------- Medidas (de dónde salen los datos) ----------------
 [MedidaHora]
@@ -244,14 +246,16 @@ Measure=Time
 Format=#FormatoHora#
 """
     if fecha:
-        s += """
+        formato, locale = ("%A, %#d de %B", "es-CO") if idioma.idioma() == "es" else ("%A, %B %#d", "en-US")
+        s += f"""
 [MedidaFecha]
 Measure=Time
-Format=%A, %#d de %B
-FormatLocale=es-CO
+Format={formato}
+FormatLocale={locale}
 """
     if saludo:
-        s += """
+        manana, tarde, noche = t("Buenos días, #Nombre#"), t("Buenas tardes, #Nombre#"), t("Buenas noches, #Nombre#")
+        s += f"""
 [MedidaH]
 Measure=Time
 Format=%#H
@@ -261,11 +265,11 @@ Measure=Calc
 Formula=[MedidaH]
 DynamicVariables=1
 IfCondition=(MedidaSaludo < 12)
-IfTrueAction=[!SetOption TextoSaludo Text "Buenos días, #Nombre#"]
+IfTrueAction=[!SetOption TextoSaludo Text "{manana}"]
 IfCondition2=(MedidaSaludo >= 12) && (MedidaSaludo < 19)
-IfTrueAction2=[!SetOption TextoSaludo Text "Buenas tardes, #Nombre#"]
+IfTrueAction2=[!SetOption TextoSaludo Text "{tarde}"]
 IfCondition3=(MedidaSaludo >= 19)
-IfTrueAction3=[!SetOption TextoSaludo Text "Buenas noches, #Nombre#"]
+IfTrueAction3=[!SetOption TextoSaludo Text "{noche}"]
 """
     s += """
 ; ---------------- Meters (lo que se ve) ----------------
@@ -276,7 +280,7 @@ IfTrueAction3=[!SetOption TextoSaludo Text "Buenas noches, #Nombre#"]
 [TextoSaludo]
 Meter=String
 MeterStyle=EstiloTexto | EstiloSombra
-Text=Hola, #Nombre#
+Text={t('Hola, #Nombre#')}
 FontSize={max(11, round(fs * 0.19))}
 FontWeight=600
 FontColor=#ColorAcento#
@@ -317,17 +321,18 @@ Y=10R
 # ----------------------------------------------------------------- sistema
 
 def sistema(cpu: bool = True, ram: bool = True, disco: bool = True, red: bool = True,
-            unidad: str = "C:", titulo: str = "SISTEMA") -> str:
+            unidad: str = "C:", titulo: str | None = None) -> str:
+    titulo = titulo if titulo is not None else t("SISTEMA")
     unidad = (unidad.strip().rstrip("\\").upper() or "C:")
     if not unidad.endswith(":"):
         unidad += ":"
     ancho, ancho_barra = 260, 224
-    s = _cabecera("Sistema", "Uso de procesador, memoria, disco y red.", variables=f"AnchoBarra={ancho_barra}\n")
+    s = _cabecera(tv("Sistema"), t("Uso de procesador, memoria, disco y red."), variables=f"AnchoBarra={ancho_barra}\n")
     s += "\n; ---------------- Medidas ----------------\n"
     filas = []  # (etiqueta, medida_porcentaje)
     if cpu:
         s += "[MedidaCPU]\nMeasure=CPU\n\n"
-        filas.append(("Procesador", "MedidaCPU"))
+        filas.append((t("Procesador"), "MedidaCPU"))
     if ram:
         s += """[MedidaRAM]
 Measure=PhysicalMemory
@@ -342,7 +347,7 @@ Measure=Calc
 Formula=MedidaRAMTotal > 0 ? (MedidaRAM / MedidaRAMTotal * 100) : 0
 
 """
-        filas.append(("Memoria", "MedidaRAMPct"))
+        filas.append((t("Memoria"), "MedidaRAMPct"))
     if disco:
         s += f"""[MedidaDisco]
 Measure=FreeDiskSpace
@@ -362,7 +367,7 @@ Formula=MedidaDiscoTotal > 0 ? (MedidaDisco / MedidaDiscoTotal * 100) : 0
 UpdateDivider=30
 
 """
-        filas.append((f"Disco {unidad}", "MedidaDiscoPct"))
+        filas.append((t("Disco {unidad}", unidad=unidad), "MedidaDiscoPct"))
     if red:
         s += "[MedidaBajada]\nMeasure=NetIn\n\n[MedidaSubida]\nMeasure=NetOut\n\n"
 
@@ -435,7 +440,7 @@ Y={y + 24}
 Meter=String
 MeterStyle=EstiloEtiqueta
 X=18
-Text=Red
+Text={t('Red')}
 Y={y_red}
 
 [ValorRed]
@@ -488,7 +493,7 @@ def accesos(botones: list[Acceso]) -> str:
     diam, sep, pad = 44, 10, 12
     ancho = pad * 2 + len(botones) * diam + (len(botones) - 1) * sep
     alto = diam + pad * 2
-    s = _cabecera("Accesos", "Barra de accesos rápidos. Pasa el mouse para ver el nombre; clic para abrir.",
+    s = _cabecera(tv("Accesos"), t("Barra de accesos rápidos. Pasa el mouse para ver el nombre; clic para abrir."),
                   update=-1, variables="RellenoNormal=Fill Color 255,255,255,20 | StrokeWidth 0\n"
                                        "RellenoHover=Fill Color #ColorAcento#,230 | StrokeWidth 0\n")
     s += f"""
@@ -511,7 +516,7 @@ MouseLeaveAction=[!SetOption #CURRENTSECTION# Relleno "#RellenoNormal#"][!Update
 Meter=Shape
 MeterStyle=EstiloBoton
 X={x}
-ToolTipText={_texto_seguro(b.nombre)}
+ToolTipText={_texto_seguro(tv(b.nombre))}
 LeftMouseUpAction={b.accion}
 [Icono{n}]
 Meter=String
@@ -525,15 +530,17 @@ Y={pad + diam // 2}
 
 # -------------------------------------------------------------------- nota
 
-def nota(titulo: str = "Notas", texto: str = "Escribe aquí tus pendientes", ancho: int = 280) -> str:
+def nota(titulo: str | None = None, texto: str | None = None, ancho: int = 280) -> str:
+    titulo = titulo if titulo is not None else t("Notas")
+    texto = texto if texto is not None else t("Escribe aquí tus pendientes")
     interior = ancho - 36
-    s = _cabecera("Nota", "Una nota fija en el escritorio.")
+    s = _cabecera(tv("Nota"), t("Una nota fija en el escritorio."))
     s += f"""
 {_fondo(ancho, '([TextoNota:Y] + [TextoNota:H] + 18)', extra='DynamicVariables=1\n')}
 [Titulo]
 Meter=String
 MeterStyle=EstiloTitulo
-Text={_texto_seguro(titulo).upper() or "NOTAS"}
+Text={_texto_seguro(titulo).upper() or t("NOTAS")}
 X=18
 Y=16
 
@@ -559,7 +566,7 @@ def en_blanco(nombre: str = "MiWidget", ancho: int = 260, alto: int = 140, tarje
               titulo: str | None = None) -> str:
     """Un widget vacío para armarlo desde cero en el lienzo: la tarjeta de fondo y un título."""
     titulo = _texto_seguro(titulo if titulo is not None else nombre)
-    s = _cabecera(nombre, "Widget creado desde cero en el lienzo.", extra="DynamicWindowSize=1\n")
+    s = _cabecera(nombre, t("Widget creado desde cero en el lienzo."), extra="DynamicWindowSize=1\n")
     s += "\n; ---------------- Meters ----------------\n"
     if tarjeta:
         s += _fondo(ancho, alto) + "\n"
@@ -582,6 +589,6 @@ def crear_widget_en_blanco(carpeta_tema: Path, nombre: str, ancho: int = 260, al
     asegurar_estructura(carpeta_tema)
     ini = carpeta_tema / nombre / f"{nombre}.ini"
     if ini.exists():
-        raise FileExistsError(f"Ya existe un widget «{nombre}» en este tema.")
+        raise FileExistsError(t("Ya existe un widget «{nombre}» en este tema.", nombre=nombre))
     escribir_texto(ini, en_blanco(nombre, ancho, alto, tarjeta), UTF16)
     return ini

@@ -19,6 +19,7 @@ from ctypes import wintypes
 from pathlib import Path
 
 from .archivos import leer_texto
+from .idioma import t
 
 PIE = b"\x00RMSKIN\x00"
 VERSION_MINIMA = "4.5.0"
@@ -127,10 +128,10 @@ def leer_rmskin(ruta: Path) -> tuple[str, list[str]]:
     """Comprueba que el paquete sea válido para Rainmeter. Devuelve (RMSKIN.ini, archivos)."""
     datos = Path(ruta).read_bytes()
     if len(datos) < 16 or datos[-8:] != PIE:
-        raise ValueError("Falta el pie «RMSKIN» al final del archivo.")
+        raise ValueError(t("Falta el pie «RMSKIN» al final del archivo."))
     tamano = struct.unpack("<Q", datos[-16:-8])[0]
     if tamano != len(datos) - 16:
-        raise ValueError("El tamaño anotado en el pie no coincide con el del zip.")
+        raise ValueError(t("El tamaño anotado en el pie no coincide con el del zip."))
     with zipfile.ZipFile(io.BytesIO(datos[:tamano])) as z:
         nombres = z.namelist()
         ini = z.read("RMSKIN.ini").decode("utf-16")
@@ -163,11 +164,11 @@ def a_papelera(rutas: list[Path]) -> None:
                           FOF_SILENT | FOF_NOCONFIRMATION | FOF_ALLOWUNDO | FOF_NOERRORUI, False, None, None)
     resultado = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op))
     if resultado != 0 or op.fAnyOperationsAborted:
-        raise OSError(f"Windows no pudo mover a la Papelera (código {resultado}). "
-                      "¿Hay algún archivo abierto en otro programa?")
+        raise OSError(t("Windows no pudo mover a la Papelera (código {codigo}). "
+                        "¿Hay algún archivo abierto en otro programa?", codigo=resultado))
     restantes = [r for r in rutas if Path(r).exists()]
     if restantes:
-        raise OSError("No se pudo mover a la Papelera: " + ", ".join(restantes))
+        raise OSError(t("No se pudo mover a la Papelera: {rutas}", rutas=", ".join(restantes)))
 
 
 def carpeta_escritorio() -> Path:

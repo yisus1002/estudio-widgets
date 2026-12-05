@@ -11,7 +11,9 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import idioma
 from .iconos import FUENTE_ICONOS
+from .idioma import t, tv
 from .lienzo import Documento
 
 
@@ -33,7 +35,8 @@ def color_acento(doc: Documento) -> str:
 
 
 # ------------------------------------------------------------------ piezas sencillas
-def texto(doc: Documento, x: int, y: int, contenido: str = "Texto nuevo", tamano: int = 16) -> str:
+def texto(doc: Documento, x: int, y: int, contenido: str | None = None, tamano: int = 16) -> str:
+    contenido = contenido if contenido is not None else t("Texto nuevo")
     return doc.agregar("Texto", [("Meter", "String"), *estilo_texto(doc), ("FontSize", str(tamano)),
                                  ("Text", contenido), ("X", str(x)), ("Y", str(y))])
 
@@ -177,6 +180,22 @@ DATOS: list[Dato] = [
          "Subida", "↑ %1B/s", (("AutoScale", "1"), ("NumOfDecimals", "1")), icono=0xE898),
 ]
 POR_CLAVE = {d.clave: d for d in DATOS}
+# en inglés las fechas se escriben con nombres en inglés; las dos variantes cuentan como el mismo dato
+_FECHA_EN = {("Format", "%A, %#d de %B"): ("Format", "%A, %B %#d"), ("FormatLocale", "es-CO"): ("FormatLocale", "en-US")}
+
+
+def _medida_en(dato: Dato) -> tuple:
+    return tuple(_FECHA_EN.get(op, op) for op in dato.medida)
+
+
+def opciones_medida(dato: Dato) -> tuple:
+    """Las opciones con que se crea la medida del dato (fechas en el idioma de la interfaz)."""
+    return dato.medida if idioma.idioma() == "es" else _medida_en(dato)
+
+
+def texto_de(dato: Dato) -> str:
+    """El Text= del meter, con sus palabras («libres») en el idioma de la interfaz."""
+    return tv(dato.texto)
 DATOS_CON_BARRA = [d for d in DATOS if d.barra and d.clave != "ram_gb"]
 
 # opciones que cambian el valor de una medida: dos medidas son «la misma» si coinciden en estas
@@ -189,11 +208,14 @@ def coincide(doc: Documento, medida: str, dato: Dato) -> bool:
     s = doc.seccion(medida)
     if s is None or "measure" not in s.opciones:
         return False
-    quiero = {k.lower(): v.strip().lower() for k, v in dato.medida if k.lower() not in _NO_IMPORTAN}
-    for k, v in _QUE_CAMBIAN_EL_VALOR.items():
-        quiero.setdefault(k, v)
     tiene = {k: v.strip().lower() for k, (_f, _c, v) in s.opciones.items()}
-    return all(tiene.get(k, _QUE_CAMBIAN_EL_VALOR.get(k, "")) == v for k, v in quiero.items())
+    for opciones in dict.fromkeys((dato.medida, _medida_en(dato))):
+        quiero = {k.lower(): v.strip().lower() for k, v in opciones if k.lower() not in _NO_IMPORTAN}
+        for k, v in _QUE_CAMBIAN_EL_VALOR.items():
+            quiero.setdefault(k, v)
+        if all(tiene.get(k, _QUE_CAMBIAN_EL_VALOR.get(k, "")) == v for k, v in quiero.items()):
+            return True
+    return False
 
 
 def medidas(doc: Documento) -> list[str]:
@@ -207,13 +229,13 @@ def buscar_medida(doc: Documento, dato: Dato) -> str | None:
 
 
 def medida_para(doc: Documento, dato: Dato) -> str:
-    return buscar_medida(doc, dato) or doc.agregar(dato.base, list(dato.medida), antes_de_meters=True)
+    return buscar_medida(doc, dato) or doc.agregar(dato.base, list(opciones_medida(dato)), antes_de_meters=True)
 
 
 def dato_como_texto(doc: Documento, dato: Dato, x: int, y: int, tamano: int = 14) -> str:
     medida = medida_para(doc, dato)
     return doc.agregar(dato.meter, [("Meter", "String"), *estilo_texto(doc), ("FontSize", str(tamano)),
-                                    ("MeasureName", medida), ("Text", dato.texto), *dato.extra,
+                                    ("MeasureName", medida), ("Text", texto_de(dato)), *dato.extra,
                                     ("X", str(x)), ("Y", str(y))])
 
 
@@ -285,7 +307,7 @@ def dato_de(doc: Documento, meter: str, barra: bool = False) -> Dato | None:
 def describir_medida(doc: Documento, medida: str) -> str:
     """Qué da una medida, en palabras: «Espacio usado en C:», «Un cálculo: …»."""
     if doc.seccion(medida) is None:
-        return f"«{medida}» no existe en este widget"
+        return t("«{medida}» no existe en este widget", medida=medida)
     o = doc.opciones(medida)
     tipo = tipo_medida(doc, medida)
 
@@ -293,24 +315,26 @@ def describir_medida(doc: Documento, medida: str) -> str:
         return doc.expandir(o.get(clave, defecto), medida).strip()
     al_reves, total = ex("invertmeasure", "0") == "1", ex("total", "0") == "1"
     if tipo == "calc":
-        return f"Un cálculo: {ex('formula') or '(sin fórmula)'}"
+        return t("Un cálculo: {formula}", formula=ex("formula") or t("(sin fórmula)"))
     if tipo == "freediskspace":
         unidad = ex("drive", "C:")
         if total:
-            return f"Tamaño total del disco {unidad}"
-        return f"Espacio {'usado' if al_reves else 'libre'} en {unidad}"
+            return t("Tamaño total del disco {unidad}", unidad=unidad)
+        return t("Espacio usado en {unidad}", unidad=unidad) if al_reves else t("Espacio libre en {unidad}", unidad=unidad)
     if tipo in ("physicalmemory", "swapmemory", "virtualmemory"):
-        base = TIPOS_MEDIDA[tipo]
-        return f"{base}: total" if total else f"{base} {'libre' if al_reves else 'en uso'}"
+        base = tv(TIPOS_MEDIDA[tipo])
+        if total:
+            return t("{base}: total", base=base)
+        return t("{base} libre", base=base) if al_reves else t("{base} en uso", base=base)
     if tipo == "cpu":
-        return "Procesador libre (al revés del uso)" if al_reves else "Uso del procesador"
+        return t("Procesador libre (al revés del uso)") if al_reves else t("Uso del procesador")
     if tipo == "time":
-        return f"Fecha y hora con el formato «{ex('format', '%H:%M:%S')}»"
+        return t("Fecha y hora con el formato «{formato}»", formato=ex("format", "%H:%M:%S"))
     if tipo == "plugin":
-        return f"Complemento {ex('plugin') or '?'}"
+        return t("Complemento {plugin}", plugin=ex("plugin") or "?")
     if tipo == "string":
-        return f"Un texto: «{ex('string')}»"
-    return TIPOS_MEDIDA.get(tipo, f"Medida «{tipo or '?'}»")
+        return t("Un texto: «{texto}»", texto=ex("string"))
+    return tv(TIPOS_MEDIDA[tipo]) if tipo in TIPOS_MEDIDA else t("Medida «{tipo}»", tipo=tipo or "?")
 
 
 def _en_uso(doc: Documento, medida: str) -> bool:
@@ -342,7 +366,7 @@ def mostrar_dato(doc: Documento, meter: str, dato: Dato, barra: bool = False) ->
     medida = medida_para(doc, dato)
     doc.poner(meter, "MeasureName", medida)
     if not barra:
-        doc.poner(meter, "Text", dato.texto)
+        doc.poner(meter, "Text", texto_de(dato))
         _formato(doc, meter, dict(dato.extra))
     if anterior and anterior.lower() != medida.lower():
         _quitar_si_sobra(doc, anterior)
@@ -368,7 +392,7 @@ def mostrar_texto_fijo(doc: Documento, meter: str):
     anterior = medida_de(doc, meter)
     texto = doc.opciones(meter).get("text", "%1")
     limpio = re.sub(r"\s+", " ", re.sub(r"%\d", "", texto)).strip()
-    doc.poner(meter, "Text", limpio or "Texto")
+    doc.poner(meter, "Text", limpio or t("Texto"))
     for i in ("", *range(2, 10)):
         doc.quitar(meter, f"MeasureName{i}")
     _formato(doc, meter, {})
@@ -434,6 +458,8 @@ def accion_abrir(destino: str) -> str:
 
 
 def describir_accion(valor: str | None) -> str:
+    """Qué hace un clic. «Nada» y los nombres de COMANDOS vuelven en español (son las opciones del menú:
+    se muestran con tv()); el resto ya viene traducido."""
     if not valor or not valor.strip():
         return "Nada"
     v = valor.strip()
@@ -444,8 +470,8 @@ def describir_accion(valor: str | None) -> str:
     if m:
         destino = m[1]
         if re.match(r"(?i)^https?://", destino):
-            return f"Abrir la página {destino}"
-        return f"Abrir {Path(destino).name or destino}"
+            return t("Abrir la página {destino}", destino=destino)
+        return t("Abrir {nombre}", nombre=Path(destino).name or destino)
     return v
 
 

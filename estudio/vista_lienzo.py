@@ -18,6 +18,7 @@ import customtkinter as ctk
 
 from . import contornos, medidores, piezas, plantillas, respaldos
 from .archivos import UTF16, escribir_texto, leer_texto
+from .idioma import desde_mostrado, t, tv
 from .iconos import es_de_windows, fuentes_de_iconos
 from .lienzo import Diseno, Documento, Elemento, Fuente, leer_color, leer_secciones, resolver_incluidos
 from .rainmeter import Tema, ajustes_widget, listar_temas, ruta_configuracion, ruta_skins
@@ -60,15 +61,12 @@ def _rect_redondeado(x0, y0, x1, y1, r):
 
 
 class PaginaLienzo(ctk.CTkFrame):
-    AYUDA = ("Clic para elegir una pieza · arrástrala para moverla · flechas = 1 px (Shift = 10 px) · "
-             "Ctrl+D = duplicar · Supr = eliminar · Ctrl+Z = deshacer · Ctrl+rueda = zoom")
-
     def __init__(self, padre, app):
         super().__init__(padre, fg_color="transparent")
         self.app = app
-        ctk.CTkLabel(self, text="Lienzo", font=(FUENTE, 26, "bold"), anchor="w").pack(fill="x", padx=28, pady=(24, 0))
-        ctk.CTkLabel(self, text="Mueve las piezas de tu widget con el mouse. El widget del escritorio se mueve igual "
-                                "mientras pruebas; «Guardar y aplicar» lo deja así.",
+        ctk.CTkLabel(self, text=t("Lienzo"), font=(FUENTE, 26, "bold"), anchor="w").pack(fill="x", padx=28, pady=(24, 0))
+        ctk.CTkLabel(self, text=t("Mueve las piezas de tu widget con el mouse. El widget del escritorio se mueve igual "
+                                       "mientras pruebas; «Guardar y aplicar» lo deja así."),
                      font=(FUENTE, 13), text_color=GRIS, anchor="w").pack(fill="x", padx=28, pady=(2, 10))
 
         cuerpo = ctk.CTkFrame(self, fg_color="transparent")
@@ -81,15 +79,15 @@ class PaginaLienzo(ctk.CTkFrame):
         izq.grid(row=0, column=0, sticky="nsw", padx=(0, 12))
         izq.grid_propagate(False)
         izq.pack_propagate(False)
-        self._etiqueta(izq, "Tema")
+        self._etiqueta(izq, t("Tema"))
         self.menu_tema = ctk.CTkOptionMenu(izq, values=["—"], command=lambda _t: self._cambiar_tema())
         self.menu_tema.pack(fill="x", padx=14)
-        self._etiqueta(izq, "Widget")
+        self._etiqueta(izq, t("Widget"))
         self.lista_widgets = ctk.CTkScrollableFrame(izq, height=110, fg_color="transparent")
         self.lista_widgets.pack(fill="x", padx=6)
-        ctk.CTkButton(izq, text="+ Widget nuevo desde cero", height=30, font=(FUENTE, 12, "bold"),
+        ctk.CTkButton(izq, text=t("+ Widget nuevo desde cero"), height=30, font=(FUENTE, 12, "bold"),
                       command=self.nuevo_widget).pack(fill="x", padx=14, pady=(4, 0))
-        self._etiqueta(izq, "Piezas  (de atrás hacia adelante)")
+        self._etiqueta(izq, t("Piezas  (de atrás hacia adelante)"))
         self.lista_piezas = ctk.CTkScrollableFrame(izq, fg_color="transparent")
         self.lista_piezas.pack(fill="both", expand=True, padx=6, pady=(0, 10))
 
@@ -102,9 +100,9 @@ class PaginaLienzo(ctk.CTkFrame):
         self.nombre_archivo.pack(side="left")
         self.indicador = ctk.CTkLabel(barra, text="", text_color="#fbbf24", font=(FUENTE, 12))
         self.indicador.pack(side="left", padx=8)
-        ctk.CTkButton(barra, text="Guardar y aplicar  (Ctrl+S)", width=190, font=(FUENTE, 13, "bold"),
+        ctk.CTkButton(barra, text=t("Guardar y aplicar  (Ctrl+S)"), width=190, font=(FUENTE, 13, "bold"),
                       command=self.guardar).pack(side="right")
-        ctk.CTkButton(barra, text="Descartar", width=90, fg_color="transparent", border_width=1,
+        ctk.CTkButton(barra, text=t("Descartar"), width=90, fg_color="transparent", border_width=1,
                       command=self.descartar).pack(side="right", padx=8)
         ctk.CTkButton(barra, text="↷", width=34, fg_color="transparent", border_width=1,
                       command=self.rehacer).pack(side="right")
@@ -113,27 +111,21 @@ class PaginaLienzo(ctk.CTkFrame):
 
         herramientas = ctk.CTkFrame(centro, fg_color="transparent")
         herramientas.pack(fill="x", pady=(0, 8))
-        ctk.CTkLabel(herramientas, text="Agregar:", text_color=GRIS).pack(side="left", padx=(0, 6))
+        ctk.CTkLabel(herramientas, text=t("Agregar:"), text_color=GRIS).pack(side="left", padx=(0, 6))
         self.con_icono = tk.BooleanVar(value=True)
         self._menus = {"dato": self._menu_datos(), "barra": self._menu_barras(), "forma": self._menu_formas(),
                        "medidor": self._menu_medidores()}
-        for texto, accion in (("Texto", lambda: self.agregar("texto")),
-                              ("Dato ▾", None), ("Barra ▾", None), ("Medidor ▾", None), ("Ícono…", self.agregar_icono),
-                              ("Imagen…", self.agregar_imagen), ("Forma ▾", None)):
+        for texto, accion in ((t("Texto"), lambda: self.agregar("texto")),
+                              (t("Dato ▾"), "dato"), (t("Barra ▾"), "barra"), (t("Medidor ▾"), "medidor"),
+                              (t("Ícono…"), self.agregar_icono), (t("Imagen…"), self.agregar_imagen),
+                              (t("Forma ▾"), "forma")):
             b = ctk.CTkButton(herramientas, text=texto, width=56, height=28, fg_color="transparent", border_width=1)
             b.pack(side="left", padx=2)
-            if texto.endswith("▾"):
-                menu = self._menus[{"Dato ▾": "dato", "Barra ▾": "barra", "Forma ▾": "forma",
-                                    "Medidor ▾": "medidor"}[texto]]
+            if isinstance(accion, str):
+                menu = self._menus[accion]
                 b.configure(command=lambda b=b, m=menu: m.tk_popup(b.winfo_rootx(), b.winfo_rooty() + b.winfo_height()))
             else:
                 b.configure(command=accion)
-        self.fondo = ctk.CTkSegmentedButton(herramientas, values=list(FONDOS), command=lambda _v: self.dibujar())
-        self.fondo.set("Oscuro")
-        self.fondo.pack(side="right")
-        self.zoom_menu = ctk.CTkOptionMenu(herramientas, values=list(ZOOMS), width=80, command=lambda _v: self.dibujar())
-        self.zoom_menu.set("150%")
-        self.zoom_menu.pack(side="right", padx=8)
 
         marco = ctk.CTkFrame(centro, corner_radius=10)
         marco.pack(fill="both", expand=True)
@@ -144,7 +136,20 @@ class PaginaLienzo(ctk.CTkFrame):
         sy.pack(side="right", fill="y", pady=6)
         sx.pack(side="bottom", fill="x", padx=6)
         self.canvas.pack(side="left", fill="both", expand=True, padx=(6, 0), pady=(6, 0))
-        self.ayuda = ctk.CTkLabel(centro, text=self.AYUDA, anchor="w", text_color=GRIS, font=(FUENTE, 12))
+        # fondo y zoom flotan en la esquina del dibujo: así la fila «Agregar» tiene todo el ancho
+        flotante = ctk.CTkFrame(marco, corner_radius=8)
+        flotante.place(relx=1.0, x=-22, y=12, anchor="ne")
+        self.zoom_menu = ctk.CTkOptionMenu(flotante, values=list(ZOOMS), width=76, height=26,
+                                           command=lambda _v: self.dibujar())
+        self.zoom_menu.set("150%")
+        self.zoom_menu.pack(side="left", padx=(4, 6), pady=4)
+        self.fondo = ctk.CTkSegmentedButton(flotante, values=[tv(f) for f in FONDOS], height=26,
+                                            command=lambda _v: self.dibujar())
+        self.fondo.set(tv("Oscuro"))
+        self.fondo.pack(side="left", padx=(0, 4), pady=4)
+        self.ayuda = ctk.CTkLabel(centro, text=t(
+            "Clic para elegir una pieza · arrástrala para moverla · flechas = 1 px (Shift = 10 px) · "
+            "Ctrl+D = duplicar · Supr = eliminar · Ctrl+Z = deshacer · Ctrl+rueda = zoom"), anchor="w", text_color=GRIS, font=(FUENTE, 12))
         self.ayuda.pack(fill="x", pady=(6, 0))
 
         # --- derecha: propiedades
@@ -201,13 +206,14 @@ class PaginaLienzo(ctk.CTkFrame):
         return self.doc is not None and self.doc.texto() != self.original
 
     def _actualizar_indicador(self):
-        self.indicador.configure(text="● sin guardar" if self.modificado else "")
+        self.indicador.configure(text=t("● sin guardar") if self.modificado else "")
 
     def puede_salir(self) -> bool:
         if not self.modificado:
             return True
-        r = messagebox.askyesnocancel("Cambios sin guardar",
-                                      f"¿Guardar los cambios de «{self.ruta.name}» hechos en el lienzo?", parent=self)
+        r = messagebox.askyesnocancel(t("Cambios sin guardar"),
+                                      t("¿Guardar los cambios de «{nombre}» hechos en el lienzo?",
+                                        nombre=self.ruta.name), parent=self)
         if r is None:
             return False
         if r:
@@ -286,7 +292,7 @@ class PaginaLienzo(ctk.CTkFrame):
         try:
             texto, self.codificacion = leer_texto(ruta)
         except OSError as e:
-            messagebox.showerror("No se pudo abrir", str(e), parent=self)
+            messagebox.showerror(t("No se pudo abrir"), str(e), parent=self)
             return
         skins = ruta_skins()
         relativo = ruta.relative_to(skins)
@@ -320,7 +326,7 @@ class PaginaLienzo(ctk.CTkFrame):
         self._pintar_widgets()
         self._recalcular()
         if self.config is None:
-            self.app.avisar("Este widget está apagado: lo que muevas se verá en el escritorio cuando lo guardes.")
+            self.app.avisar(t("Este widget está apagado: lo que muevas se verá en el escritorio cuando lo guardes."))
 
     def _config_activa(self) -> str | None:
         relativo = self.ruta.relative_to(ruta_skins())
@@ -420,12 +426,12 @@ class PaginaLienzo(ctk.CTkFrame):
 
     def dibujar(self):
         c, z = self.canvas, self.zoom
-        fondo = FONDOS.get(self.fondo.get(), FONDOS["Oscuro"])
+        fondo = FONDOS.get(desde_mostrado(self.fondo.get(), FONDOS), FONDOS["Oscuro"])
         if self.diseno is None:
             c.configure(bg=fondo)
             c.delete("all")
             self._clave_base = None
-            c.create_text(30, 30, anchor="nw", text="Elige un widget a la izquierda.", fill="#9ca3af",
+            c.create_text(30, 30, anchor="nw", text=t("Elige un widget a la izquierda."), fill="#9ca3af",
                           font=(FUENTE, 13))
             return
         d = self.diseno
@@ -541,7 +547,7 @@ class PaginaLienzo(ctk.CTkFrame):
             self._botones_piezas = {}
             for e in reversed(self.diseno.elementos if self.diseno else []):   # la de adelante, arriba
                 icono = ICONOS_TIPO.get(e.tipo, "▢")
-                texto = f"{icono}  {e.nombre}" + ("   (oculta)" if e.oculto else "")
+                texto = f"{icono}  {e.nombre}" + ("   " + t("(oculta)") if e.oculto else "")
                 b = ctk.CTkButton(self.lista_piezas, text=texto, anchor="w", height=26, font=(FUENTE, 12),
                                   fg_color="transparent", text_color=("gray10", "gray90") if not e.oculto else GRIS,
                                   hover_color=("gray80", "gray30"), command=lambda n=e.nombre: self.elegir(n))
@@ -649,7 +655,7 @@ class PaginaLienzo(ctk.CTkFrame):
         try:
             return max(minimo, float(texto.replace(",", ".")))
         except ValueError:
-            self.app.avisar(f"«{texto}» no es un número.")
+            self.app.avisar(t("«{texto}» no es un número.", texto=texto))
             return None
 
     def _fijar(self, nombre, clave, valor, defecto):
@@ -682,9 +688,13 @@ class PaginaLienzo(ctk.CTkFrame):
         return b
 
     def _menu_vivo(self, padre, valores, valor, al_elegir, **kw):
-        menu = ctk.CTkOptionMenu(padre, values=valores, dynamic_resizing=False, command=al_elegir, **kw)
-        menu.set(valor())
-        self._vivo(lambda: menu.get() != valor() and menu.set(valor()))
+        """valores y valor() van en español (son las claves); el menú los muestra con tv() y
+        al_elegir recibe la clave en español."""
+        valores = list(valores)
+        menu = ctk.CTkOptionMenu(padre, values=[tv(v) for v in valores], dynamic_resizing=False,
+                                 command=lambda mostrado: al_elegir(desde_mostrado(mostrado, valores)), **kw)
+        menu.set(tv(valor()))
+        self._vivo(lambda: menu.get() != tv(valor()) and menu.set(tv(valor())))
         return menu
 
     def _firma(self):
@@ -744,22 +754,23 @@ class PaginaLienzo(ctk.CTkFrame):
         ctk.CTkLabel(p, text=n, font=(FUENTE, 15, "bold"), anchor="w").pack(fill="x", pady=(8, 0))
         icono = piezas.es_icono(doc, n) if e.tipo == "string" else None
         es_medidor = medidores.base_de(doc, n) is not None
-        tipo = "Medidor circular" if es_medidor else "Ícono" if icono is not None else \
-            NOMBRES_TIPO.get(e.tipo, e.tipo or "sin tipo")
-        self._nota(p, lambda: tipo + ("   ·   oculta" if elemento().oculto else ""))
+        tipo = t("Medidor circular") if es_medidor else t("Ícono") if icono is not None else \
+            tv(NOMBRES_TIPO.get(e.tipo, e.tipo)) if e.tipo else t("sin tipo")
+        self._nota(p, lambda: tipo + ("   ·   " + t("oculta") if elemento().oculto else ""))
 
         # --- posición
-        self._seccion(p, "Posición")
+        self._seccion(p, t("Posición"))
         self._fila_numeros(p, [("X", self._opcion(n, "x"), self._poner_o_quitar(n, "X")),
                                ("Y", self._opcion(n, "y"), self._poner_o_quitar(n, "Y"))])
 
         def nota():
             el = elemento()
-            texto = f"= {el.x:.0f}, {el.y:.0f} px en el widget · {el.w:.0f} × {el.h:.0f} px."
+            texto = t("= {x}, {y} px en el widget · {ancho} × {alto} px.", x=f"{el.x:.0f}", y=f"{el.y:.0f}",
+                      ancho=f"{el.w:.0f}", alto=f"{el.h:.0f}")
             origen_x = doc.origen(n, "x")
             if origen_x and origen_x.lower() != n.lower():
-                texto += f" Viene del estilo «{origen_x}»: al moverla se escribe en esta pieza."
-            return texto + "  «R» = desde el borde de la pieza anterior."
+                texto += " " + t("Viene del estilo «{estilo}»: al moverla se escribe en esta pieza.", estilo=origen_x)
+            return texto + "  " + t("«R» = desde el borde de la pieza anterior.")
         self._nota(p, nota)
 
         if es_medidor:
@@ -778,7 +789,7 @@ class PaginaLienzo(ctk.CTkFrame):
         self._props_clic(p, n, o)
 
         # --- orden y acciones
-        self._seccion(p, "Orden  (qué queda adelante)")
+        self._seccion(p, t("Orden  (qué queda adelante)"))
         fila = ctk.CTkFrame(p, fg_color="transparent")
         fila.pack(fill="x")
 
@@ -786,16 +797,16 @@ class PaginaLienzo(ctk.CTkFrame):
             capas = [c.lower() for c in doc.capas()]
             return (capas.index(n.lower()) if n.lower() in capas else 0), len(capas)
 
-        botones = (("⤒ Frente", lambda i, t: t - 1), ("↑", lambda i, t: i + 1),
-                   ("↓", lambda i, t: i - 1), ("⤓ Fondo", lambda i, t: 0))
+        botones = ((t("⤒ Frente"), lambda i, total: total - 1, True), ("↑", lambda i, total: i + 1, None),
+                   ("↓", lambda i, total: i - 1, None), (t("⤓ Fondo"), lambda i, total: 0, False))
         if es_medidor:          # sus partes van juntas: solo al frente o al fondo
             botones = (botones[0], botones[3])
-        for texto, destino in botones:
-            def mover(destino=destino, texto=texto):
+        for texto, destino, al_frente in botones:
+            def mover(destino=destino, al_frente=al_frente):
                 i, total = posicion()
                 d = destino(i, total)
                 if es_medidor:
-                    self._cambio(lambda: medidores.capa(doc, n, "Frente" in texto, self.diseno))
+                    self._cambio(lambda: medidores.capa(doc, n, al_frente, self.diseno))
                 elif 0 <= d < total and d != i:
                     self._cambio(lambda: doc.cambiar_capa(n, d, self.diseno))
             b = ctk.CTkButton(fila, text=texto, width=62 if len(texto) > 1 else 36, height=28, fg_color="transparent",
@@ -812,7 +823,7 @@ class PaginaLienzo(ctk.CTkFrame):
             self._vivo(estado)
         fila = ctk.CTkFrame(p, fg_color="transparent")
         fila.pack(fill="x", pady=(8, 0))
-        ctk.CTkButton(fila, text="Duplicar  (Ctrl+D)", width=130, height=28, fg_color="transparent", border_width=1,
+        ctk.CTkButton(fila, text=t("Duplicar  (Ctrl+D)"), width=130, height=28, fg_color="transparent", border_width=1,
                       command=self.duplicar).pack(side="left", padx=(0, 4))
         ocultar = ctk.CTkButton(fila, text="", width=90, height=28, fg_color="transparent", border_width=1,
                                 command=lambda: self._cambio(
@@ -821,20 +832,20 @@ class PaginaLienzo(ctk.CTkFrame):
         ocultar.pack(side="left")
 
         def texto_ocultar():
-            t = "Mostrar" if elemento().oculto else "Ocultar"
-            if ocultar.cget("text") != t:
-                ocultar.configure(text=t)
+            texto = t("Mostrar") if elemento().oculto else t("Ocultar")
+            if ocultar.cget("text") != texto:
+                ocultar.configure(text=texto)
         texto_ocultar()
         self._vivo(texto_ocultar)
-        ctk.CTkButton(p, text="Ver en el código", fg_color="transparent", border_width=1,
+        ctk.CTkButton(p, text=t("Ver en el código"), fg_color="transparent", border_width=1,
                       command=lambda: self._ver_codigo(elemento())).pack(fill="x", pady=(14, 4))
-        ctk.CTkButton(p, text="Eliminar pieza", fg_color="transparent", border_width=1, text_color="#f87171",
+        ctk.CTkButton(p, text=t("Eliminar pieza"), fg_color="transparent", border_width=1, text_color="#f87171",
                       command=self.eliminar).pack(fill="x")
 
     # --------------------------------------------------------------- por tipo
     def _props_icono(self, p, n):
         doc = self.doc
-        self._seccion(p, "Ícono")
+        self._seccion(p, t("Ícono"))
         familia = lambda: doc.expandir(doc.opciones(n).get("fontface", "Arial"), n).strip()   # noqa: E731
         codigo = lambda: piezas.es_icono(doc, n) or 0x20                                     # noqa: E731
         fila = ctk.CTkFrame(p, fg_color="transparent")
@@ -843,18 +854,19 @@ class PaginaLienzo(ctk.CTkFrame):
         vista.pack(side="left")
         self._vivo(lambda: vista.cget("text") != chr(codigo()) and vista.configure(text=chr(codigo()),
                                                                                    font=(familia(), 30)))
-        ctk.CTkButton(fila, text="Cambiar ícono…", command=lambda: SelectorIcono(
+        ctk.CTkButton(fila, text=t("Cambiar ícono…"), command=lambda: SelectorIcono(
             self, lambda c, f: self._cambio(lambda: (self._fuente_al_tema(f), piezas.cambiar_icono(doc, n, c, f))),
             familia(), codigo())).pack(side="left", fill="x", expand=True, padx=(8, 0))
-        self._fila_numeros(p, [("Tamaño", self._opcion(n, "fontsize", "10"), lambda v: doc.poner(n, "FontSize", v))])
-        self._selector_color(p, "Color", self._opcion(n, "fontcolor", "0,0,0,255"),
+        self._fila_numeros(p, [(t("Tamaño"), self._opcion(n, "fontsize", "10"),
+                                lambda v: doc.poner(n, "FontSize", v))])
+        self._selector_color(p, t("Color"), self._opcion(n, "fontcolor", "0,0,0,255"),
                              lambda v: doc.poner(n, "FontColor", v))
 
     def _props_texto(self, p, n, o):
         doc = self.doc
         self._props_que_muestra(p, n)
 
-        self._seccion(p, "Letra")
+        self._seccion(p, t("Letra"))
         cara = lambda: doc.expandir(doc.opciones(n).get("fontface", "Arial"), n)   # noqa: E731
         boton = ctk.CTkButton(p, text=f"{cara()}  ✎", anchor="w", fg_color="transparent", border_width=1,
                               font=(cara(), 13),
@@ -867,7 +879,7 @@ class PaginaLienzo(ctk.CTkFrame):
         cursiva = lambda: "italic" in estilo()                                                # noqa: E731
         mayus = lambda: doc.expandir(doc.opciones(n).get("stringcase", ""), n).strip().lower() == "upper"  # noqa
         sombra = lambda: doc.expandir(doc.opciones(n).get("stringeffect", ""), n).strip().lower() == "shadow"  # noqa
-        fila = self._fila_numeros(p, [("Tamaño", self._opcion(n, "fontsize", "10"),
+        fila = self._fila_numeros(p, [(t("Tamaño"), self._opcion(n, "fontsize", "10"),
                                        lambda v: doc.poner(n, "FontSize", v))])
         fila.pack_configure(pady=(6, 0))
         fila = ctk.CTkFrame(p, fg_color="transparent")
@@ -876,8 +888,8 @@ class PaginaLienzo(ctk.CTkFrame):
         def letra(neg, cur):
             self._cambio(lambda: (self._fijar(n, "FontWeight", "700" if neg else "400", "400"),
                                   self._fijar(n, "StringStyle", "Italic" if cur else "Normal", "Normal")))
-        self._interruptor(fila, "N", negrita, lambda v: letra(v, cursiva()), font=(FUENTE, 13, "bold"))
-        self._interruptor(fila, "K", cursiva, lambda v: letra(negrita(), v), font=(FUENTE, 13, "italic"))
+        self._interruptor(fila, t("N"), negrita, lambda v: letra(v, cursiva()), font=(FUENTE, 13, "bold"))
+        self._interruptor(fila, t("K"), cursiva, lambda v: letra(negrita(), v), font=(FUENTE, 13, "italic"))
         self._interruptor(fila, "AA", mayus, lambda v: self._cambio(
             lambda: self._fijar(n, "StringCase", "Upper" if v else "None", "None")))
 
@@ -887,27 +899,27 @@ class PaginaLienzo(ctk.CTkFrame):
                 if v and not doc.opciones(n).get("fonteffectcolor"):
                     doc.poner(n, "FontEffectColor", "0,0,0,90")
             self._cambio(hacer)
-        self._interruptor(fila, "Sombra", sombra, poner_sombra, width=70)
-        self._nota(p, "N = negrita · K = cursiva · AA = mayúsculas")
+        self._interruptor(fila, t("Sombra"), sombra, poner_sombra, width=70)
+        self._nota(p, t("N = negrita · K = cursiva · AA = mayúsculas"))
 
         def alineacion():
             alin = doc.expandir(doc.opciones(n).get("stringalign", "Left"), n).strip().lower()
             return "Derecha" if alin.startswith("right") else "Centro" if alin.startswith("center") else "Izquierda"
-        ctk.CTkLabel(p, text="Alineación", font=(FUENTE, 12), anchor="w").pack(fill="x", pady=(8, 1))
-        seg = ctk.CTkSegmentedButton(p, values=list(ALINEACIONES), command=lambda v: self._cambio(
-            lambda: doc.cambiar_alineacion(n, ALINEACIONES[v], self.diseno)))
-        seg.set(alineacion())
+        ctk.CTkLabel(p, text=t("Alineación"), font=(FUENTE, 12), anchor="w").pack(fill="x", pady=(8, 1))
+        seg = ctk.CTkSegmentedButton(p, values=[tv(a) for a in ALINEACIONES], command=lambda v: self._cambio(
+            lambda: doc.cambiar_alineacion(n, ALINEACIONES[desde_mostrado(v, ALINEACIONES)], self.diseno)))
+        seg.set(tv(alineacion()))
         seg.pack(fill="x")
-        self._vivo(lambda: seg.get() != alineacion() and seg.set(alineacion()))
-        self._selector_color(p, "Color del texto", self._opcion(n, "fontcolor", "0,0,0,255"),
+        self._vivo(lambda: seg.get() != tv(alineacion()) and seg.set(tv(alineacion())))
+        self._selector_color(p, t("Color del texto"), self._opcion(n, "fontcolor", "0,0,0,255"),
                              lambda v: doc.poner(n, "FontColor", v))
 
     # ----------------------------------------------------------- qué muestra (texto o barra)
     def _props_que_muestra(self, p, n, barra=False):
         """Elegir el dato de un texto o una barra desde un menú, sin escribir %1 ni medidas."""
         doc = self.doc
-        fijo = "Nada" if barra else "Texto fijo (lo que escribas)"
-        self._seccion(p, "Qué muestra")
+        fijo = t("Nada") if barra else t("Texto fijo (lo que escribas)")
+        self._seccion(p, t("Qué muestra"))
         medida = lambda: piezas.medida_de(doc, n)        # noqa: E731
 
         def actual():
@@ -915,7 +927,7 @@ class PaginaLienzo(ctk.CTkFrame):
             if m is None:
                 return fijo
             dato = piezas.dato_de(doc, n, barra)
-            return dato.nombre if dato else f"«{m}» del widget"
+            return tv(dato.nombre) if dato else t("«{medida}» del widget", medida=m)
 
         def elegir(hacer, aviso):
             self._cambio(hacer)
@@ -925,23 +937,24 @@ class PaginaLienzo(ctk.CTkFrame):
             menu = self._menu()
             if not barra:
                 menu.add_command(label=fijo, command=lambda: elegir(
-                    lambda: piezas.mostrar_texto_fijo(doc, n), "Ahora es un texto fijo: escríbelo abajo."))
+                    lambda: piezas.mostrar_texto_fijo(doc, n), t("Ahora es un texto fijo: escríbelo abajo.")))
             grupo = None
             for dato in (piezas.DATOS_CON_BARRA if barra else piezas.DATOS):
                 if dato.grupo != grupo:
                     grupo = dato.grupo
                     menu.add_separator()
-                    menu.add_command(label=grupo.upper(), state="disabled")
-                menu.add_command(label="    " + dato.nombre, command=lambda d=dato: elegir(
-                    lambda: piezas.mostrar_dato(doc, n, d, barra), f"Muestra: {d.nombre.split('  (')[0]}."))
+                    menu.add_command(label=tv(grupo).upper(), state="disabled")
+                menu.add_command(label="    " + tv(dato.nombre), command=lambda d=dato: elegir(
+                    lambda: piezas.mostrar_dato(doc, n, d, barra),
+                    t("Muestra: {dato}.", dato=tv(d.nombre).split("  (")[0])))
             propias = [m for m in piezas.medidas(doc) if not barra or piezas.es_numerica(doc, m)]
             if propias:
                 menu.add_separator()
-                menu.add_command(label="LO QUE YA CALCULA ESTE WIDGET", state="disabled")
+                menu.add_command(label=t("LO QUE YA CALCULA ESTE WIDGET"), state="disabled")
                 for m in propias:
                     menu.add_command(label=f"    {m}  —  {piezas.describir_medida(doc, m)[:45]}",
                                      command=lambda m=m: elegir(lambda: piezas.mostrar_medida(doc, n, m, barra),
-                                                                f"Muestra «{m}»."))
+                                                                t("Muestra «{medida}».", medida=m)))
             menu.tk_popup(boton.winfo_rootx(), boton.winfo_rooty() + boton.winfo_height())
 
         boton = ctk.CTkButton(p, text=actual() + "  ▾", anchor="w", command=abrir, font=(FUENTE, 12))
@@ -951,10 +964,10 @@ class PaginaLienzo(ctk.CTkFrame):
         def descripcion():
             m = medida()
             if m is None:
-                return "Elige arriba la hora, el procesador, la red… y el valor se pone solo."
+                return t("Elige arriba la hora, el procesador, la red… y el valor se pone solo.")
             if piezas.dato_de(doc, n, barra):
-                return f"Lo calcula la medida «{m}»."
-            return f"{piezas.describir_medida(doc, m)}   (medida «{m}»)"
+                return t("Lo calcula la medida «{medida}».", medida=m)
+            return t("{descripcion}   (medida «{medida}»)", descripcion=piezas.describir_medida(doc, m), medida=m)
         self._nota(p, descripcion)
         if barra:
             return
@@ -967,32 +980,32 @@ class PaginaLienzo(ctk.CTkFrame):
         g_partes = ctk.CTkFrame(p, fg_color="transparent")
         fila = ctk.CTkFrame(g_partes, fg_color="transparent")
         fila.pack(fill="x", pady=(6, 0))
-        for i, titulo in enumerate(("Antes del valor", "Después")):
+        for i, titulo in enumerate((t("Antes del valor"), t("Después"))):
             col = ctk.CTkFrame(fila, fg_color="transparent")
             col.pack(side="left", fill="x", expand=True, padx=(0, 6 if i == 0 else 0))
             ctk.CTkLabel(col, text=titulo, font=(FUENTE, 12), anchor="w").pack(fill="x")
             self._entrada(col, lambda i=i: (partes() or ("", ""))[i].strip(),
                           lambda v, i=i: piezas.poner_partes(doc, n, **{("antes", "despues")[i]: v})
                           ).pack(fill="x")
-        self._nota(g_partes, "Por ejemplo «CPU» antes y «%» después.  #CRLF# = salto de línea")
+        self._nota(g_partes, t("Por ejemplo «CPU» antes y «%» después.  #CRLF# = salto de línea"))
 
         # texto libre: fijo, o con varios valores (%1, %2…)
         g_libre = ctk.CTkFrame(p, fg_color="transparent")
-        ctk.CTkLabel(g_libre, text="Texto", font=(FUENTE, 12), anchor="w").pack(fill="x", pady=(6, 1))
+        ctk.CTkLabel(g_libre, text=t("Texto"), font=(FUENTE, 12), anchor="w").pack(fill="x", pady=(6, 1))
         self._entrada(g_libre, texto, lambda v: doc.poner(n, "Text", v), vacio_quita="Text").pack(fill="x")
 
         def ayuda_libre():
             nombres = [doc.expandir(doc.opciones(n).get(f"measurename{i if i > 1 else ''}", ""), n)
                        for i in range(1, 10)]
-            usados = [f"%{i} = «{m}»" for i, m in enumerate(nombres, start=1) if m]
-            return "  ·  ".join(usados + ["#CRLF# = salto de línea"])
+            usados = [t("%{numero} = «{medida}»", numero=i, medida=m) for i, m in enumerate(nombres, start=1) if m]
+            return "  ·  ".join(usados + [t("#CRLF# = salto de línea")])
         self._nota(g_libre, ayuda_libre)
 
         # números: decimales y unidades
         g_numero = ctk.CTkFrame(p, fg_color="transparent")
         fila = ctk.CTkFrame(g_numero, fg_color="transparent")
         fila.pack(fill="x", pady=(8, 0))
-        ctk.CTkLabel(fila, text="Decimales", font=(FUENTE, 12)).pack(side="left", padx=(0, 4))
+        ctk.CTkLabel(fila, text=t("Decimales"), font=(FUENTE, 12)).pack(side="left", padx=(0, 4))
 
         def decimales(v):
             if self._numero(v) is not None:
@@ -1006,10 +1019,10 @@ class PaginaLienzo(ctk.CTkFrame):
         def vista():
             el = self.diseno.buscar(n) if self.diseno else None
             visto = el.dibujo[0].get("texto", "") if el is not None and el.dibujo else ""
-            return f"Se verá así:  {visto.replace(chr(10), ' ⏎ ')}"
+            return t("Se verá así:  {texto}", texto=visto.replace(chr(10), " ⏎ "))
         g_vista = ctk.CTkFrame(p, fg_color="transparent")
         self._nota(g_vista, vista).pack_configure(pady=(6, 0))
-        self._nota(g_vista, "En el lienzo los datos llevan un valor de ejemplo; en el escritorio, el real.")
+        self._nota(g_vista, t("En el lienzo los datos llevan un valor de ejemplo; en el escritorio, el real."))
 
         self._grupos(p, [(g_partes, lambda: partes() is not None),
                          (g_libre, lambda: partes() is None),
@@ -1020,26 +1033,26 @@ class PaginaLienzo(ctk.CTkFrame):
     def _props_medidor(self, p, base):
         doc = self.doc
         m = lambda: medidores.medidor(doc, base)       # noqa: E731
-        self._seccion(p, "Qué muestra")
+        self._seccion(p, t("Qué muestra"))
 
         def actual():
             medida = medidores.medida(doc, base)
             if not medida:
-                return "Nada"
+                return t("Nada")
             dato = piezas.dato_de(doc, base + "Valor", barra=True)
-            return dato.nombre.split("  (")[0] if dato else f"«{medida}» del widget"
+            return tv(dato.nombre).split("  (")[0] if dato else t("«{medida}» del widget", medida=medida)
 
         def menu_datos(boton, al_elegir_dato, al_elegir_medida, con_nada=False):
             menu = self._menu()
             if con_nada:
-                menu.add_command(label="Sin aguja", command=lambda: al_elegir_dato(None))
+                menu.add_command(label=t("Sin aguja"), command=lambda: al_elegir_dato(None))
                 menu.add_separator()
             for dato in piezas.DATOS_CON_BARRA:
-                menu.add_command(label=dato.nombre.split("  (")[0], command=lambda d=dato: al_elegir_dato(d))
+                menu.add_command(label=tv(dato.nombre).split("  (")[0], command=lambda d=dato: al_elegir_dato(d))
             propias = [x for x in piezas.medidas(doc) if piezas.es_numerica(doc, x)]
             if propias and al_elegir_medida:
                 menu.add_separator()
-                menu.add_command(label="LO QUE YA CALCULA ESTE WIDGET", state="disabled")
+                menu.add_command(label=t("LO QUE YA CALCULA ESTE WIDGET"), state="disabled")
                 for x in propias:
                     menu.add_command(label=f"    {x}  —  {piezas.describir_medida(doc, x)[:45]}",
                                      command=lambda x=x: al_elegir_medida(x))
@@ -1051,8 +1064,9 @@ class PaginaLienzo(ctk.CTkFrame):
             lambda x: self._cambio(lambda: medidores.poner_medida(doc, base, x))))
         boton.pack(fill="x")
         self._vivo(lambda: boton.cget("text") != actual() + "  ▾" and boton.configure(text=actual() + "  ▾"))
-        self._nota(p, lambda: (f"Lo calcula la medida «{medidores.medida(doc, base)}». El anillo se llena de 0 a 100 %."
-                               if medidores.medida(doc, base) else "Elige qué dato llena el anillo."))
+        self._nota(p, lambda: (t("Lo calcula la medida «{medida}». El anillo se llena de 0 a 100 %.",
+                                 medida=medidores.medida(doc, base))
+                               if medidores.medida(doc, base) else t("Elige qué dato llena el anillo.")))
 
         def con(cambio, *, numero=True, minimo=0.0):
             """poner(texto): cambia el medidor y vuelve a calcular todas sus partes."""
@@ -1068,11 +1082,13 @@ class PaginaLienzo(ctk.CTkFrame):
                 medidores.escribir(doc, base, actual_m)
             return poner
 
-        self._seccion(p, "Tamaño")
-        self._fila_numeros(p, [("Radio", lambda: f"{m().radio:g}", con(lambda x, v: setattr(x, "radio", v), minimo=8)),
-                               ("Grosor", lambda: f"{m().grosor:g}", con(lambda x, v: setattr(x, "grosor", v), minimo=1))])
+        self._seccion(p, t("Tamaño"))
+        self._fila_numeros(p, [(t("Radio"), lambda: f"{m().radio:g}",
+                                con(lambda x, v: setattr(x, "radio", v), minimo=8)),
+                               (t("Grosor"), lambda: f"{m().grosor:g}",
+                                con(lambda x, v: setattr(x, "grosor", v), minimo=1))])
 
-        self._seccion(p, "Forma del arco")
+        self._seccion(p, t("Forma del arco"))
 
         def arco_actual():
             x = m()
@@ -1083,36 +1099,36 @@ class PaginaLienzo(ctk.CTkFrame):
                 a, r = medidores.ARCOS[valor]
                 self._cambio(con(lambda x, _v: (setattr(x, "inicio", a), setattr(x, "recorrido", r)), numero=False))
         self._menu_vivo(p, list(medidores.ARCOS), arco_actual, elegir_arco).pack(fill="x")
-        self._fila_numeros(p, [("Empieza", lambda: f"{m().inicio:g}",
+        self._fila_numeros(p, [(t("Empieza"), lambda: f"{m().inicio:g}",
                                 con(lambda x, v: setattr(x, "inicio", v % 360), minimo=-720)),
-                               ("Recorre", lambda: f"{m().recorrido:g}",
+                               (t("Recorre"), lambda: f"{m().recorrido:g}",
                                 con(lambda x, v: setattr(x, "recorrido", max(-360, min(360, v)) or 270),
                                     minimo=-360))])
-        self._nota(p, "En grados: 0 = derecha, 90 = abajo; avanza como las agujas del reloj.")
+        self._nota(p, t("En grados: 0 = derecha, 90 = abajo; avanza como las agujas del reloj."))
 
         fila = ctk.CTkFrame(p, fg_color="transparent")
         fila.pack(fill="x", pady=(8, 0))
-        self._interruptor(fila, "Brillo", lambda: m().brillo, lambda v: self._cambio(
+        self._interruptor(fila, t("Brillo"), lambda: m().brillo, lambda v: self._cambio(
             con(lambda x, _v: setattr(x, "brillo", v), numero=False)), width=70)
-        self._interruptor(fila, "Número al centro", lambda: m().centro, lambda v: self._cambio(
+        self._interruptor(fila, t("Número al centro"), lambda: m().centro, lambda v: self._cambio(
             con(lambda x, _v: setattr(x, "centro", v), numero=False)), width=130)
-        self._fila_numeros(p, [("Marcas alrededor", lambda: str(m().marcas),
+        self._fila_numeros(p, [(t("Marcas alrededor"), lambda: str(m().marcas),
                                 con(lambda x, v: setattr(x, "marcas", int(min(120, v)))))])
-        self._nota(p, "0 = sin marcas")
+        self._nota(p, t("0 = sin marcas"))
 
-        ctk.CTkLabel(p, text="Etiqueta bajo el número", font=(FUENTE, 12), anchor="w").pack(fill="x", pady=(8, 1))
+        ctk.CTkLabel(p, text=t("Etiqueta bajo el número"), font=(FUENTE, 12), anchor="w").pack(fill="x", pady=(8, 1))
         self._entrada(p, lambda: medidores.etiqueta(doc, base),
                       lambda v: medidores.poner_etiqueta(doc, base, v)).pack(fill="x")
-        self._nota(p, "Por ejemplo «CPU». Vacío = sin etiqueta.")
+        self._nota(p, t("Por ejemplo «CPU». Vacío = sin etiqueta."))
 
-        ctk.CTkLabel(p, text="Aguja con otro dato", font=(FUENTE, 12), anchor="w").pack(fill="x", pady=(8, 1))
+        ctk.CTkLabel(p, text=t("Aguja con otro dato"), font=(FUENTE, 12), anchor="w").pack(fill="x", pady=(8, 1))
 
         def aguja():
             medida = medidores.medida(doc, base, "Aguja")
             if not medida:
-                return "Sin aguja"
+                return t("Sin aguja")
             dato = piezas.dato_de(doc, base + "Aguja", barra=True)
-            return dato.nombre.split("  (")[0] if dato else f"«{medida}»"
+            return tv(dato.nombre).split("  (")[0] if dato else t("«{medida}»", medida=medida)
         boton_aguja = ctk.CTkButton(p, text=aguja() + "  ▾", anchor="w", font=(FUENTE, 12), fg_color="transparent",
                                     border_width=1)
         boton_aguja.configure(command=lambda: menu_datos(
@@ -1120,15 +1136,15 @@ class PaginaLienzo(ctk.CTkFrame):
         boton_aguja.pack(fill="x")
         self._vivo(lambda: boton_aguja.cget("text") != aguja() + "  ▾" and
                    boton_aguja.configure(text=aguja() + "  ▾"))
-        self._nota(p, "Una rayita blanca que marca un segundo valor sobre el anillo.")
+        self._nota(p, t("Una rayita blanca que marca un segundo valor sobre el anillo."))
 
-        self._seccion(p, "Colores")
-        self._selector_color(p, "Anillo", lambda: medidores.color_valor(doc, base),
+        self._seccion(p, t("Colores"))
+        self._selector_color(p, t("Anillo"), lambda: medidores.color_valor(doc, base),
                              lambda v: medidores.poner_color_valor(doc, base, v))
-        self._selector_color(p, "Pista (la parte vacía y las marcas)", lambda: medidores.color_pista(doc, base),
+        self._selector_color(p, t("Pista (la parte vacía y las marcas)"), lambda: medidores.color_pista(doc, base),
                              lambda v: medidores.escribir(doc, base, m(), pista=v))
         g_numero = ctk.CTkFrame(p, fg_color="transparent")
-        self._selector_color(g_numero, "Número", lambda: doc.opciones(base + "Texto").get("fontcolor", "255,255,255"),
+        self._selector_color(g_numero, t("Número"), lambda: doc.opciones(base + "Texto").get("fontcolor", "255,255,255"),
                              lambda v: doc.poner(base + "Texto", "FontColor", v))
         self._grupos(p, [(g_numero, lambda: doc.seccion(base + "Texto") is not None)])
 
@@ -1136,26 +1152,26 @@ class PaginaLienzo(ctk.CTkFrame):
         doc = self.doc
         simple = doc.forma_simple(n)
         if simple and simple["forma"] == "line":
-            self._seccion(p, "Línea")
-            self._fila_numeros(p, [("Largo", lambda: f"{(doc.forma_simple(n) or {}).get('w', 0):g}",
+            self._seccion(p, t("Línea"))
+            self._fila_numeros(p, [(t("Largo"), lambda: f"{(doc.forma_simple(n) or {}).get('w', 0):g}",
                                     lambda v: self._numero(v) is not None and doc.cambiar_forma(n, w=self._numero(v)))])
-            self._fila_numeros(p, [("Grosor", lambda: doc.modificador(n, "StrokeWidth") or "1",
+            self._fila_numeros(p, [(t("Grosor"), lambda: doc.modificador(n, "StrokeWidth") or "1",
                                     lambda v: doc.poner_modificador(n, "StrokeWidth", v))])
-            self._selector_color(p, "Color de la línea", lambda: doc.modificador(n, "Stroke Color") or "0,0,0",
+            self._selector_color(p, t("Color de la línea"), lambda: doc.modificador(n, "Stroke Color") or "0,0,0",
                                  lambda v: doc.poner_modificador(n, "Stroke Color", v))
             return
         if doc.contorno_para(n) is not None:
             self._props_contorno(p, n)
         elif doc.modificador(n, "Fill Color") is None:
-            self._nota(p, "Esta forma es compleja (Path, Arc…): sus colores se cambian en el código.")
+            self._nota(p, t("Esta forma es compleja (Path, Arc…): sus colores se cambian en el código."))
             return
-        self._seccion(p, "Colores")
-        self._selector_color(p, "Relleno", lambda: doc.modificador(n, "Fill Color") or "255,255,255",
+        self._seccion(p, t("Colores"))
+        self._selector_color(p, t("Relleno"), lambda: doc.modificador(n, "Fill Color") or "255,255,255",
                              lambda v: doc.cambiar_color_forma(n, v) or doc.poner_modificador(n, "Fill Color", v))
-        self._fila_numeros(p, [("Grosor del borde", lambda: doc.modificador(n, "StrokeWidth") or "1",
+        self._fila_numeros(p, [(t("Grosor del borde"), lambda: doc.modificador(n, "StrokeWidth") or "1",
                                 lambda v: doc.poner_modificador(n, "StrokeWidth", v))])
-        self._nota(p, "0 = sin borde")
-        self._selector_color(p, "Color del borde", lambda: doc.modificador(n, "Stroke Color") or "0,0,0",
+        self._nota(p, t("0 = sin borde"))
+        self._selector_color(p, t("Color del borde"), lambda: doc.modificador(n, "Stroke Color") or "0,0,0",
                              lambda v: doc.poner_modificador(n, "Stroke Color", v))
 
     def _grupos(self, p, grupos):
@@ -1179,8 +1195,8 @@ class PaginaLienzo(ctk.CTkFrame):
 
     def _props_contorno(self, p, n):
         doc = self.doc
-        self._seccion(p, "Forma")
-        self._nota(p, "Elige un estilo; luego ajusta cada esquina y cada lado.")
+        self._seccion(p, t("Forma"))
+        self._nota(p, t("Elige un estilo; luego ajusta cada esquina y cada lado."))
         oscuro = ctk.get_appearance_mode() == "Dark"
         fondo, relleno, borde = ("#2b2b2b", "#3b82f6", "#93c5fd") if oscuro else ("#e5e7eb", "#60a5fa", "#1d4ed8")
         rejilla = ctk.CTkFrame(p, fg_color="transparent")
@@ -1196,10 +1212,10 @@ class PaginaLienzo(ctk.CTkFrame):
                 actual = doc.contorno_para(n)
                 nueva = contornos.de_galeria(nombre, actual.w, actual.h, actual.x, actual.y)
                 self._cambio(lambda: doc.poner_contorno(n, nueva))
-                self.app.avisar(f"Forma: {nombre}.")
+                self.app.avisar(t("Forma: {nombre}.", nombre=tv(nombre)))
             celda.bind("<Button-1>", elegir)
-            celda.bind("<Enter>", lambda _e, c=celda, t=nombre: (c.configure(highlightbackground=SELECCION),
-                                                                  self.app.avisar(t)))
+            celda.bind("<Enter>", lambda _e, c=celda, nm=nombre: (c.configure(highlightbackground=SELECCION),
+                                                                   self.app.avisar(tv(nm))))
             celda.bind("<Leave>", lambda _e, c=celda: c.configure(highlightbackground=fondo))
 
         forma = lambda: doc.contorno_para(n)                  # noqa: E731
@@ -1230,24 +1246,24 @@ class PaginaLienzo(ctk.CTkFrame):
 
         # tamaño (vale para todas)
         g_tam = ctk.CTkFrame(p, fg_color="transparent")
-        self._seccion(g_tam, "Tamaño")
-        self._fila_numeros(g_tam, [("Ancho", dato("w"), con(lambda f, v: setattr(f, "w", numero(v, 4)))),
-                                   ("Alto", dato("h"), con(lambda f, v: setattr(f, "h", numero(v, 4))))])
+        self._seccion(g_tam, t("Tamaño"))
+        self._fila_numeros(g_tam, [(t("Ancho"), dato("w"), con(lambda f, v: setattr(f, "w", numero(v, 4)))),
+                                   (t("Alto"), dato("h"), con(lambda f, v: setattr(f, "h", numero(v, 4))))])
         # rectángulo / elipse de siempre: sus esquinas redondeadas
         g_simple = ctk.CTkFrame(p, fg_color="transparent")
         radio = lambda: f"{(doc.forma_simple(n) or {}).get('radio', 0):g}"      # noqa: E731
-        self._fila_numeros(g_simple, [("Esquinas redondeadas", radio,
+        self._fila_numeros(g_simple, [(t("Esquinas redondeadas"), radio,
                                        lambda v: self._numero(v) is not None and doc.cambiar_forma(
                                            n, radio=self._numero(v)))])
-        self._nota(g_simple, "Para cortar esquinas o hacer bordes de sierra, elige un estilo de «Forma» arriba.")
+        self._nota(g_simple, t("Para cortar esquinas o hacer bordes de sierra, elige un estilo de «Forma» arriba."))
         # parámetro propio (hexágono, flecha, estrella…)
         g_punta = ctk.CTkFrame(p, fg_color="transparent")
         etiqueta_punta = ctk.CTkLabel(g_punta, text="", font=(FUENTE, 12), anchor="w")
         etiqueta_punta.pack(fill="x", pady=(6, 0))
-        self._vivo(lambda: etiqueta_punta.configure(text=contornos.PUNTA.get(tipo(), "")))
+        self._vivo(lambda: etiqueta_punta.configure(text=tv(contornos.PUNTA.get(tipo(), ""))))
         self._fila_numeros(g_punta, [("", dato("punta"), con(lambda f, v: setattr(f, "punta", numero(v))))])
         g_radio = ctk.CTkFrame(p, fg_color="transparent")
-        self._fila_numeros(g_radio, [("Esquinas", dato("radio"), con(lambda f, v: setattr(f, "radio", numero(v))))])
+        self._fila_numeros(g_radio, [(t("Esquinas"), dato("radio"), con(lambda f, v: setattr(f, "radio", numero(v))))])
         # caja: cada esquina y cada lado
         g_caja = ctk.CTkFrame(p, fg_color="transparent")
 
@@ -1283,15 +1299,16 @@ class PaginaLienzo(ctk.CTkFrame):
 
             def igual_todas(f, _v):
                 setattr(f, atributo, [getattr(f, atributo)[0]] * 4)
-            ctk.CTkButton(g_caja, text=f"Igual que «{nombres[0]}» en todas", height=24, fg_color="transparent",
+            ctk.CTkButton(g_caja, text=t("Igual que «{nombre}» en todas", nombre=nombres[0]), height=24, fg_color="transparent",
                           border_width=1, font=(FUENTE, 11), command=lambda: self._cambio(con(igual_todas))
                           ).pack(fill="x", pady=(2, 0))
 
-        filas("Esquinas", ["↖", "↗", "↘", "↙"], ["arr. izq.", "arr. der.", "abajo der.", "abajo izq."],
+        filas(t("Esquinas"), ["↖", "↗", "↘", "↙"],
+              [t("arr. izq."), t("arr. der."), t("abajo der."), t("abajo izq.")],
               contornos.ESQUINAS, "esquinas", ("recta",))
-        filas("Lados", ["↑", "→", "↓", "←"], ["arriba", "derecha", "abajo", "izquierda"],
+        filas(t("Lados"), ["↑", "→", "↓", "←"], [t("arriba"), t("derecha"), t("abajo"), t("izquierda")],
               contornos.LADOS, "lados", ("liso",))
-        self._nota(g_caja, "El número es el tamaño del corte, la curva o el diente, en píxeles.")
+        self._nota(g_caja, t("El número es el tamaño del corte, la curva o el diente, en píxeles."))
 
         self._grupos(p, [(g_tam, lambda: True),
                          (g_simple, lambda: not es_contorno() and (doc.forma_simple(n) or {}).get("forma") == "rectangle"),
@@ -1301,19 +1318,19 @@ class PaginaLienzo(ctk.CTkFrame):
 
     def _props_imagen(self, p, n):
         doc = self.doc
-        self._seccion(p, "Imagen")
-        self._fila_numeros(p, [("Ancho", self._opcion(n, "w"), self._poner_o_quitar(n, "W")),
-                               ("Alto", self._opcion(n, "h"), self._poner_o_quitar(n, "H"))])
-        self._nota(p, "Deja el alto vacío para que no se deforme.")
-        ctk.CTkButton(p, text="Cambiar imagen…", fg_color="transparent", border_width=1,
+        self._seccion(p, t("Imagen"))
+        self._fila_numeros(p, [(t("Ancho"), self._opcion(n, "w"), self._poner_o_quitar(n, "W")),
+                               (t("Alto"), self._opcion(n, "h"), self._poner_o_quitar(n, "H"))])
+        self._nota(p, t("Deja el alto vacío para que no se deforme."))
+        ctk.CTkButton(p, text=t("Cambiar imagen…"), fg_color="transparent", border_width=1,
                       command=lambda: self._elegir_imagen(n)).pack(fill="x", pady=(6, 0))
 
     def _props_barra(self, p, n):
         doc = self.doc
         self._props_que_muestra(p, n, barra=True)
-        self._seccion(p, "Barra")
-        self._fila_numeros(p, [("Ancho", self._opcion(n, "w"), self._poner_o_quitar(n, "W")),
-                               ("Alto", self._opcion(n, "h"), self._poner_o_quitar(n, "H"))])
+        self._seccion(p, t("Barra"))
+        self._fila_numeros(p, [(t("Ancho"), self._opcion(n, "w"), self._poner_o_quitar(n, "W")),
+                               (t("Alto"), self._opcion(n, "h"), self._poner_o_quitar(n, "H"))])
 
         def direccion():
             v = doc.expandir(doc.opciones(n).get("barorientation", "Vertical"), n).strip().lower()
@@ -1323,14 +1340,14 @@ class PaginaLienzo(ctk.CTkFrame):
         seg.set(direccion())
         seg.pack(fill="x", pady=(8, 0))
         self._vivo(lambda: seg.get() != direccion() and seg.set(direccion()))
-        self._selector_color(p, "Color de la barra", self._opcion(n, "barcolor", "0,255,0"),
+        self._selector_color(p, t("Color de la barra"), self._opcion(n, "barcolor", "0,255,0"),
                              lambda v: doc.poner(n, "BarColor", v))
-        self._selector_color(p, "Color del fondo", self._opcion(n, "solidcolor", "0,0,0,0"),
+        self._selector_color(p, t("Color del fondo"), self._opcion(n, "solidcolor", "0,0,0,0"),
                              lambda v: doc.poner(n, "SolidColor", v))
 
     def _props_clic(self, p, n, o):
         doc = self.doc
-        self._seccion(p, "Al hacer clic")
+        self._seccion(p, t("Al hacer clic"))
         opciones = ["Nada", ACCION_PROGRAMA, ACCION_CARPETA, ACCION_WEB, *piezas.COMANDOS]
         actual = lambda: piezas.describir_accion(doc.opciones(n).get("leftmouseupaction"))   # noqa: E731
         menu = None
@@ -1340,65 +1357,67 @@ class PaginaLienzo(ctk.CTkFrame):
             if valor == "Nada":
                 nueva = None
             elif valor == ACCION_PROGRAMA:
-                ruta = filedialog.askopenfilename(parent=self, title="¿Qué programa o archivo abrir?",
-                                                  filetypes=[("Programas", "*.exe *.lnk *.bat *.cmd"),
-                                                             ("Todos los archivos", "*.*")])
+                ruta = filedialog.askopenfilename(parent=self, title=t("¿Qué programa o archivo abrir?"),
+                                                  filetypes=[(t("Programas"), "*.exe *.lnk *.bat *.cmd"),
+                                                             (t("Todos los archivos"), "*.*")])
                 nueva, ayuda = (piezas.accion_abrir(str(Path(ruta))), Path(ruta).stem) if ruta else (None, None)
             elif valor == ACCION_CARPETA:
-                ruta = filedialog.askdirectory(parent=self, title="¿Qué carpeta abrir?")
+                ruta = filedialog.askdirectory(parent=self, title=t("¿Qué carpeta abrir?"))
                 nueva, ayuda = (piezas.accion_abrir(str(Path(ruta))), Path(ruta).name) if ruta else (None, None)
             elif valor == ACCION_WEB:
-                url = ctk.CTkInputDialog(title="Abrir una página web",
-                                         text="Dirección de la página (por ejemplo youtube.com):").get_input()
+                url = ctk.CTkInputDialog(title=t("Abrir una página web"),
+                                         text=t("Dirección de la página (por ejemplo youtube.com):")).get_input()
                 url = (url or "").strip()
                 if url and "://" not in url:
                     url = "https://" + url
                 nueva, ayuda = (piezas.accion_abrir(url), url.split("://", 1)[1].split("/")[0]) if url else (None, None)
             else:
-                nueva, ayuda = piezas.COMANDOS[valor], valor.replace("Abrir ", "").capitalize()
+                nueva, ayuda = piezas.COMANDOS[valor], tv(valor).replace("Abrir ", "").replace("Open ", "").capitalize()
             if valor != "Nada" and nueva is None:
-                menu.set(actual())             # canceló
+                menu.set(tv(actual()))         # canceló
                 return
             self._cambio(lambda: piezas.poner_accion(doc, n, nueva, ayuda))
             if nueva:
-                self.app.avisar("✔ Acción lista. Guarda y haz clic en la pieza en el escritorio para probarla.")
+                self.app.avisar(t("✔ Acción lista. Guarda y haz clic en la pieza en el escritorio para probarla."))
         menu = self._menu_vivo(p, opciones, actual, elegir)
         menu.pack(fill="x")
         if o.get("leftmouseupaction"):
-            self._campo(p, "Texto al pasar el mouse", n, "ToolTipText")
+            self._campo(p, t("Texto al pasar el mouse"), n, "ToolTipText")
 
     # --------------------------------------------------------------- sin pieza: el widget entero
     def _panel_widget(self, p):
         if self.doc is None:
-            ctk.CTkLabel(p, text="Ningún widget abierto", font=(FUENTE, 14, "bold"), anchor="w").pack(fill="x", pady=8)
-            self._nota(p, "Elige uno a la izquierda o crea uno con «+ Widget nuevo desde cero».")
+            ctk.CTkLabel(p, text=t("Ningún widget abierto"), font=(FUENTE, 14, "bold"), anchor="w").pack(
+                fill="x", pady=8)
+            self._nota(p, t("Elige uno a la izquierda o crea uno con «+ Widget nuevo desde cero»."))
             return
         ctk.CTkLabel(p, text=self.ruta.stem, font=(FUENTE, 15, "bold"), anchor="w").pack(fill="x", pady=(8, 0))
-        ctk.CTkLabel(p, text="Widget", text_color=GRIS, anchor="w").pack(fill="x")
-        self._nota(p, "Haz clic en una pieza para cambiarla, o agrega piezas con los botones de arriba "
-                      "(Texto, Dato, Barra, Ícono…).")
+        ctk.CTkLabel(p, text=t("Widget"), text_color=GRIS, anchor="w").pack(fill="x")
+        self._nota(p, t("Haz clic en una pieza para cambiarla, o agrega piezas con los botones de arriba "
+                        "(Texto, Dato, Barra, Ícono…)."))
         if self.diseno:
-            self._nota(p, f"Tamaño actual: {self.diseno.ancho:.0f} × {self.diseno.alto:.0f} px.")
+            self._nota(p, t("Tamaño actual: {ancho} × {alto} px.", ancho=f"{self.diseno.ancho:.0f}",
+                            alto=f"{self.diseno.alto:.0f}"))
         if self.doc.seccion("Fondo") and "meter" in self.doc.seccion("Fondo").opciones:
-            ctk.CTkButton(p, text="Cambiar el fondo…", fg_color="transparent",
+            ctk.CTkButton(p, text=t("Cambiar el fondo…"), fg_color="transparent",
                           border_width=1, command=lambda: self.elegir("Fondo")).pack(fill="x", pady=(8, 0))
 
-        self._seccion(p, "En el escritorio")
+        self._seccion(p, t("En el escritorio"))
         if self.config is None:
-            self._nota(p, "Este widget está apagado.")
-            ctk.CTkButton(p, text="Mostrarlo en el escritorio", command=self.guardar).pack(fill="x", pady=(6, 0))
+            self._nota(p, t("Este widget está apagado."))
+            ctk.CTkButton(p, text=t("Mostrarlo en el escritorio"), command=self.guardar).pack(fill="x", pady=(6, 0))
             return
         aj = ajustes_widget(self.config)
         rm, config = self.app.rm, self.config
 
-        ctk.CTkLabel(p, text="Capa", font=(FUENTE, 12), anchor="w").pack(fill="x", pady=(6, 1))
-        capa = ctk.CTkOptionMenu(p, values=list(CAPAS), dynamic_resizing=False,
-                                 command=lambda v: rm.bang("!ZPos", CAPAS[v], config))
+        ctk.CTkLabel(p, text=t("Capa"), font=(FUENTE, 12), anchor="w").pack(fill="x", pady=(6, 1))
+        capa = ctk.CTkOptionMenu(p, values=[tv(k) for k in CAPAS], dynamic_resizing=False,
+                                 command=lambda v: rm.bang("!ZPos", CAPAS[desde_mostrado(v, CAPAS)], config))
         valor = aj.get("alwaysontop", "0").strip()
-        capa.set(next((k for k, v in CAPAS.items() if v == valor), "Normal"))
+        capa.set(tv(next((k for k, v in CAPAS.items() if v == valor), "Normal")))
         capa.pack(fill="x")
 
-        ctk.CTkLabel(p, text="Opacidad", font=(FUENTE, 12), anchor="w").pack(fill="x", pady=(10, 1))
+        ctk.CTkLabel(p, text=t("Opacidad"), font=(FUENTE, 12), anchor="w").pack(fill="x", pady=(10, 1))
         fila = ctk.CTkFrame(p, fg_color="transparent")
         fila.pack(fill="x")
         try:
@@ -1423,17 +1442,18 @@ class PaginaLienzo(ctk.CTkFrame):
         barra.pack(side="left", fill="x", expand=True)
         porcentaje.pack(side="left")
 
-        for texto, clave, bang, defecto in (("Se puede arrastrar con el mouse", "draggable", "!Draggable", "1"),
-                                            ("Se pega a los bordes y a otros widgets", "snapedges", "!SnapEdges", "1"),
-                                            ("No se puede salir de la pantalla", "keeponscreen", "!KeepOnScreen", "1"),
-                                            ("Los clics lo atraviesan", "clickthrough", "!ClickThrough", "0")):
+        for texto, clave, bang, defecto in (
+                (t("Se puede arrastrar con el mouse"), "draggable", "!Draggable", "1"),
+                (t("Se pega a los bordes y a otros widgets"), "snapedges", "!SnapEdges", "1"),
+                (t("No se puede salir de la pantalla"), "keeponscreen", "!KeepOnScreen", "1"),
+                (t("Los clics lo atraviesan"), "clickthrough", "!ClickThrough", "0")):
             v = tk.BooleanVar(value=aj.get(clave, defecto).strip() == "1")
             ctk.CTkCheckBox(p, text=texto, variable=v, font=(FUENTE, 12),
                             command=lambda b=bang, v=v: rm.bang(b, "1" if v.get() else "0", config)
                             ).pack(fill="x", pady=(8, 0))
-        self._nota(p, "«Los clics lo atraviesan»: no se puede tocar ni arrastrar; útil para fondos. "
-                      "Para quitarlo, vuelve aquí.")
-        self._nota(p, "Estos ajustes se aplican al momento y Rainmeter los recuerda.")
+        self._nota(p, t("«Los clics lo atraviesan»: no se puede tocar ni arrastrar; útil para fondos. "
+                        "Para quitarlo, vuelve aquí."))
+        self._nota(p, t("Estos ajustes se aplican al momento y Rainmeter los recuerda."))
 
     # --------------------------------------------------------------- color
     def _selector_color(self, padre, titulo, valor, poner):
@@ -1456,7 +1476,7 @@ class PaginaLienzo(ctk.CTkFrame):
                 actual = resuelto()
                 h = colorchooser.askcolor(color=hexa(), parent=self, title=titulo)[1]
                 if not h:
-                    menu.set(mostrado())
+                    menu.set(tv(mostrado()))
                     return
                 r, g, b = (int(h[i:i + 2], 16) for i in (1, 3, 5))
                 elegido = f"{r},{g},{b}" + (f",{actual[3]}" if actual[3] < 255 else "")
@@ -1494,11 +1514,12 @@ class PaginaLienzo(ctk.CTkFrame):
             if not destino.exists():
                 destino.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(ruta, destino)
-                self.app.avisar(f"La letra «{familia}» se copió al tema (@Resources\\Fonts) para que viaje con él.")
+                self.app.avisar(t("La letra «{familia}» se copió al tema (@Resources\\Fonts) para que viaje con él.",
+                                  familia=familia))
 
     def _pedir_imagen(self) -> Path | None:
-        ruta = filedialog.askopenfilename(parent=self, title="Elegir imagen", filetypes=[
-            ("Imágenes", " ".join("*" + e for e in piezas.IMAGENES)), ("Todos los archivos", "*.*")])
+        ruta = filedialog.askopenfilename(parent=self, title=t("Elegir imagen"), filetypes=[
+            (t("Imágenes"), " ".join("*" + e for e in piezas.IMAGENES)), (t("Todos los archivos"), "*.*")])
         return Path(ruta) if ruta else None
 
     def _elegir_imagen(self, nombre):
@@ -1553,7 +1574,8 @@ class PaginaLienzo(ctk.CTkFrame):
         a["dx"], a["dy"] = dx, dy
         e = self.diseno.buscar(a["nombre"])
         self.canvas.configure(cursor="fleur")
-        self.app.avisar(f"Moviendo «{a['nombre']}»:  {e.x + dx:.0f}, {e.y + dy:.0f}   ({dx:+d}, {dy:+d})")
+        self.app.avisar(t("Moviendo «{nombre}»:  {x}, {y}   ({dx}, {dy})", nombre=a["nombre"], x=f"{e.x + dx:.0f}",
+                          y=f"{e.y + dy:.0f}", dx=f"{dx:+d}", dy=f"{dy:+d}"))
 
     def _soltar(self, _ev):
         a, self._arrastre = self._arrastre, None
@@ -1609,7 +1631,7 @@ class PaginaLienzo(ctk.CTkFrame):
         actuales = {s.nombre.lower(): s for s in self.doc.secciones}
         if set(previas) != set(actuales):
             self.pendiente_recarga = True
-            self.app.avisar("Las piezas nuevas o eliminadas se verán en el escritorio al guardar.")
+            self.app.avisar(t("Las piezas nuevas o eliminadas se verán en el escritorio al guardar."))
         rm, enviado = self.app.rm, False
         for nombre, s in actuales.items():
             p = previas.get(nombre)
@@ -1629,7 +1651,7 @@ class PaginaLienzo(ctk.CTkFrame):
 
     def deshacer(self):
         if not self.historia:
-            self.app.avisar("No hay nada que deshacer.")
+            self.app.avisar(t("No hay nada que deshacer."))
             return
         antes = list(self.doc.lineas)
         self.futuro.append(antes)
@@ -1652,43 +1674,43 @@ class PaginaLienzo(ctk.CTkFrame):
 
     def _menu_datos(self):
         m = self._menu()
-        m.add_checkbutton(label="Con su ícono al lado", variable=self.con_icono)
+        m.add_checkbutton(label=t("Con su ícono al lado"), variable=self.con_icono)
         grupo = None
         for dato in piezas.DATOS:
             if dato.grupo != grupo:
                 grupo = dato.grupo
                 m.add_separator()
-                m.add_command(label=grupo.upper(), state="disabled")
-            m.add_command(label="    " + dato.nombre, command=lambda d=dato: self.agregar_dato(d))
+                m.add_command(label=tv(grupo).upper(), state="disabled")
+            m.add_command(label="    " + tv(dato.nombre), command=lambda d=dato: self.agregar_dato(d))
         return m
 
     def _menu_barras(self):
         m = self._menu()
-        m.add_command(label="Barra de progreso que muestra…", state="disabled")
+        m.add_command(label=t("Barra de progreso que muestra…"), state="disabled")
         for dato in piezas.DATOS_CON_BARRA:
-            m.add_command(label="    " + dato.nombre.split("  (")[0],
+            m.add_command(label="    " + tv(dato.nombre).split("  (")[0],
                           command=lambda d=dato: self.agregar_dato(d, barra=True))
         return m
 
     def _menu_medidores(self):
         m = self._menu()
-        m.add_command(label="Medidor circular que muestra…", state="disabled")
+        m.add_command(label=t("Medidor circular que muestra…"), state="disabled")
         for dato in piezas.DATOS_CON_BARRA:
-            nombre = dato.nombre.split("  (")[0]
+            nombre = tv(dato.nombre).split("  (")[0]
             m.add_command(label="    " + nombre, command=lambda d=dato, nm=nombre: self._agregar(
-                lambda doc, x, y: medidores.crear(doc, x, y, d), "Medidor de " + nm.lower()))
+                lambda doc, x, y: medidores.crear(doc, x, y, d), t("Medidor de {dato}", dato=nm.lower())))
         return m
 
     def _menu_formas(self):
         m = self._menu()
-        for texto, tipo in (("Rectángulo", "rectangulo"), ("Círculo", "circulo"), ("Línea", "linea")):
-            m.add_command(label=texto, command=lambda t=tipo: self.agregar(t))
+        for texto, tipo in ((t("Rectángulo"), "rectangulo"), (t("Círculo"), "circulo"), (t("Línea"), "linea")):
+            m.add_command(label=texto, command=lambda tp=tipo: self.agregar(tp))
         m.add_separator()
-        m.add_command(label="FORMAS A MEDIDA", state="disabled")
+        m.add_command(label=t("FORMAS A MEDIDA"), state="disabled")
         for nombre in contornos.GALERIA:
             if nombre not in ("Recta",):
-                m.add_command(label="    " + nombre, command=lambda nm=nombre: self._agregar(
-                    lambda doc, x, y: piezas.forma_galeria(doc, x, y, nm), nm))
+                m.add_command(label="    " + tv(nombre), command=lambda nm=nombre: self._agregar(
+                    lambda doc, x, y: piezas.forma_galeria(doc, x, y, nm), tv(nm)))
         return m
 
     def _posicion_nueva(self) -> tuple[int, int]:
@@ -1704,7 +1726,7 @@ class PaginaLienzo(ctk.CTkFrame):
 
     def _agregar(self, crear, que: str):
         if self.doc is None:
-            self.app.avisar("Primero elige un widget a la izquierda o crea uno desde cero.")
+            self.app.avisar(t("Primero elige un widget a la izquierda o crea uno desde cero."))
             return
         x, y = self._posicion_nueva()
         nombre = None
@@ -1715,14 +1737,14 @@ class PaginaLienzo(ctk.CTkFrame):
         self._cambio(hacer)
         if nombre:
             self.elegir(nombre)
-            self.app.avisar(f"✔ {que} agregado como «{nombre}». Arrástralo a su lugar; se verá en el escritorio "
-                            "al guardar.")
+            self.app.avisar(t("✔ {que} agregado como «{nombre}». Arrástralo a su lugar; se verá en el escritorio "
+                              "al guardar.", que=que, nombre=nombre))
 
     def agregar(self, tipo: str):
         crear = {"texto": piezas.texto, "rectangulo": piezas.rectangulo, "circulo": piezas.circulo,
                  "linea": piezas.linea}[tipo]
-        self._agregar(crear, {"texto": "Texto", "rectangulo": "Rectángulo", "circulo": "Círculo",
-                              "linea": "Línea"}[tipo])
+        self._agregar(crear, {"texto": t("Texto"), "rectangulo": t("Rectángulo"), "circulo": t("Círculo"),
+                              "linea": t("Línea")}[tipo])
 
     def agregar_dato(self, dato: piezas.Dato, barra: bool = False):
         def crear(doc, x, y):
@@ -1732,25 +1754,26 @@ class PaginaLienzo(ctk.CTkFrame):
                 piezas.icono(doc, x, y + 4, dato.icono, tamano=14)
                 return piezas.dato_como_texto(doc, dato, x + 28, y)
             return piezas.dato_como_texto(doc, dato, x, y)
-        self._agregar(crear, ("Barra de " if barra else "Dato ") + dato.nombre.split("  (")[0].lower())
+        nombre = tv(dato.nombre).split("  (")[0].lower()
+        self._agregar(crear, t("Barra de {dato}", dato=nombre) if barra else t("Dato {dato}", dato=nombre))
 
     def agregar_icono(self):
         if self.doc is None:
-            self.app.avisar("Primero elige un widget a la izquierda o crea uno desde cero.")
+            self.app.avisar(t("Primero elige un widget a la izquierda o crea uno desde cero."))
             return
 
         def elegido(codigo, familia):
             self._fuente_al_tema(familia)
-            self._agregar(lambda doc, x, y: piezas.icono(doc, x, y, codigo, familia, tamano=20), "Ícono")
+            self._agregar(lambda doc, x, y: piezas.icono(doc, x, y, codigo, familia, tamano=20), t("Ícono"))
         SelectorIcono(self, elegido)
 
     def agregar_imagen(self):
         if self.doc is None:
-            self.app.avisar("Primero elige un widget a la izquierda o crea uno desde cero.")
+            self.app.avisar(t("Primero elige un widget a la izquierda o crea uno desde cero."))
             return
         ruta = self._pedir_imagen()
         if ruta:
-            self._agregar(lambda doc, x, y: piezas.imagen(doc, x, y, ruta, self.carpeta_tema), "Imagen")
+            self._agregar(lambda doc, x, y: piezas.imagen(doc, x, y, ruta, self.carpeta_tema), t("Imagen"))
 
     def duplicar(self):
         if not (self.doc and self.seleccion):
@@ -1764,7 +1787,7 @@ class PaginaLienzo(ctk.CTkFrame):
         self._cambio(hacer)
         if nuevo:
             self.elegir(nuevo)
-            self.app.avisar(f"✔ Copia creada: «{nuevo}».")
+            self.app.avisar(t("✔ Copia creada: «{nombre}».", nombre=nuevo))
 
     # ================================================================ widget nuevo
     def nuevo_widget(self):
@@ -1781,7 +1804,7 @@ class PaginaLienzo(ctk.CTkFrame):
                 plantillas.crear_tema(carpeta, [], colores_de)
             ini = plantillas.crear_widget_en_blanco(carpeta, nombre, ancho, alto, tarjeta)
         except OSError as e:
-            messagebox.showerror("No se pudo crear el widget", str(e), parent=self)
+            messagebox.showerror(t("No se pudo crear el widget"), str(e), parent=self)
             return False
         config = f"{tema}\\{nombre}"
         rm = self.app.rm
@@ -1791,7 +1814,8 @@ class PaginaLienzo(ctk.CTkFrame):
             self.menu_tema.configure(values=list(self.temas))
             self.menu_tema.set(tema)
             self.abrir(ini)
-            self.app.avisar(f"✔ Widget «{nombre}» creado y encendido. Agrégale piezas con los botones de arriba.")
+            self.app.avisar(t("✔ Widget «{nombre}» creado y encendido. Agrégale piezas con los botones de arriba.",
+                              nombre=nombre))
         if not rm.instalado:
             listo()
             return True
@@ -1802,15 +1826,16 @@ class PaginaLienzo(ctk.CTkFrame):
         rm.mover(config, max(0, pantalla_w // 2 - ancho), max(0, pantalla_h // 3 - alto // 2))
         rm.bang("!Log", f"Estudio de Widgets: widget {config} creado",
                 listo=lambda: self.app.en_ui(lambda: self.after(400, listo)))
-        self.app.avisar(f"Creando «{nombre}»…")
+        self.app.avisar(t("Creando «{nombre}»…", nombre=nombre))
         return True
 
     def eliminar(self):
         if not self.seleccion:
             return
         nombre = self.seleccion
-        if not messagebox.askyesno("Eliminar pieza", f"¿Eliminar «{nombre}» del widget?\n"
-                                   "Puedes recuperarla con Ctrl+Z mientras no guardes.", parent=self):
+        if not messagebox.askyesno(t("Eliminar pieza"), t("¿Eliminar «{nombre}» del widget?\n"
+                                                          "Puedes recuperarla con Ctrl+Z mientras no guardes.",
+                                                          nombre=nombre), parent=self):
             return
         self.seleccion = None
         base = medidores.base_de(self.doc, nombre)
@@ -1830,16 +1855,16 @@ class PaginaLienzo(ctk.CTkFrame):
         self.config = str(relativo.parent)
         self.en_vivo_tocado = self.pendiente_recarga = False
         self._actualizar_indicador()
-        self.app.avisar(f"✔ Guardado. «{self.ruta.stem}» recargado en el escritorio.")
+        self.app.avisar(t("✔ Guardado. «{nombre}» recargado en el escritorio.", nombre=self.ruta.stem))
 
     def descartar(self, preguntar: bool = True):
         if self.doc is None:
             return
         if not self.modificado and not self.en_vivo_tocado:
-            self.app.avisar("No hay cambios que descartar.")
+            self.app.avisar(t("No hay cambios que descartar."))
             return
-        if preguntar and not messagebox.askyesno("Descartar cambios",
-                                                 "¿Volver a como estaba guardado? Se pierde lo que moviste.",
+        if preguntar and not messagebox.askyesno(t("Descartar cambios"),
+                                                 t("¿Volver a como estaba guardado? Se pierde lo que moviste."),
                                                  parent=self):
             return
         if self.config and self.en_vivo_tocado:
@@ -1850,4 +1875,4 @@ class PaginaLienzo(ctk.CTkFrame):
         self.futuro.clear()
         self.en_vivo_tocado = self.pendiente_recarga = False
         self._recalcular()
-        self.app.avisar("↩ Cambios descartados.")
+        self.app.avisar(t("↩ Cambios descartados."))

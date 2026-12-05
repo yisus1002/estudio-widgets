@@ -20,6 +20,7 @@ import re
 from dataclasses import dataclass, fields
 
 from . import piezas
+from .idioma import t
 from .lienzo import Documento
 
 CLAVE = "MedidorEstudio"
@@ -196,10 +197,10 @@ def _nueva_parte(doc: Documento, base: str, parte: str, medida_valor: str | None
     if parte == "Texto":
         dato = piezas.dato_de(doc, base + "Valor") if doc.seccion(base + "Valor") else None
         return [("Meter", "String"), *piezas.estilo_texto(doc), ("MeasureName", medida_valor or ""),
-                ("Text", dato.texto if dato else "%1"), ("NumOfDecimals", "0"), ("FontWeight", "700"),
+                ("Text", piezas.texto_de(dato) if dato else "%1"), ("NumOfDecimals", "0"), ("FontWeight", "700"),
                 ("StringAlign", "CenterCenter")]
     if parte == "Etiqueta":
-        return [("Meter", "String"), *piezas.estilo_texto(doc), ("Text", "Etiqueta"),
+        return [("Meter", "String"), *piezas.estilo_texto(doc), ("Text", t("Etiqueta")),
                 ("FontColor", piezas._var(doc, "ColorTextoSuave", "255,255,255,170")),
                 ("StringAlign", "CenterCenter")]
     raise ValueError(parte)

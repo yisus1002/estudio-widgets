@@ -13,6 +13,7 @@ from pathlib import Path
 
 from .archivos import leer_texto
 from .diagnostico import AVISO, ERROR, Problema
+from .idioma import t
 
 _RE_LINEA = re.compile(r"^(ERRO|WARN|NOTE|DBUG) \(([\d:.]+)\) (.*?): (.*)$")
 TAMANO_MAXIMO = 2 * 1024 * 1024   # si el registro crece más que esto, se vacía
@@ -81,21 +82,21 @@ def leer_desde(pos: int) -> list[Entrada]:
 # ------------------------------------------------------------------ traducción
 _TRADUCCIONES = [
     (re.compile(r"^(\w+)=(.*) is not valid in \[(.+)\]$"),
-     lambda m: f"Rainmeter no acepta «{m[1]}={m[2]}» en [{m[3]}]."),
+     lambda m: t("Rainmeter no acepta «{opcion}={valor}» en [{seccion}].", opcion=m[1], valor=m[2], seccion=m[3])),
     (re.compile(r'^Formula: "(.+)" is unknown: (.+)$'),
-     lambda m: f"Fórmula con «{m[1]}», que Rainmeter no conoce: {m[2]}. Si es una medida, en un meter va entre "
-               f"corchetes [{m[1]}] con DynamicVariables=1."),
-    (re.compile(r"^Formula: (.+)$"), lambda m: f"Error en una fórmula: {m[1]}"),
+     lambda m: t("Fórmula con «{nombre}», que Rainmeter no conoce: {formula}. Si es una medida, en un meter va "
+                 "entre corchetes [{nombre}] con DynamicVariables=1.", nombre=m[1], formula=m[2])),
+    (re.compile(r"^Formula: (.+)$"), lambda m: t("Error en una fórmula: {detalle}", detalle=m[1])),
     (re.compile(r'^Unable to (?:open|include) (?:file )?"?(.+?)"?$', re.IGNORECASE),
-     lambda m: f"No se pudo abrir o incluir el archivo «{m[1]}». Revisa la ruta."),
+     lambda m: t("No se pudo abrir o incluir el archivo «{archivo}». Revisa la ruta.", archivo=m[1])),
     (re.compile(r"^\[(.+)\]: Invalid MeasureName: (.+)$", re.IGNORECASE),
-     lambda m: f"[{m[1]}]: MeasureName apunta a «{m[2]}», que no existe."),
+     lambda m: t("[{seccion}]: MeasureName apunta a «{medida}», que no existe.", seccion=m[1], medida=m[2])),
     (re.compile(r"^Meter style \"?(.+?)\"? does not exist", re.IGNORECASE),
-     lambda m: f"El estilo «{m[1]}» no existe."),
+     lambda m: t("El estilo «{estilo}» no existe.", estilo=m[1])),
     (re.compile(r"^\[(.+)\]: Unable to load (?:image|file):? (.+)$", re.IGNORECASE),
-     lambda m: f"[{m[1]}]: no se pudo cargar la imagen «{m[2]}»."),
+     lambda m: t("[{seccion}]: no se pudo cargar la imagen «{imagen}».", seccion=m[1], imagen=m[2])),
     (re.compile(r"^Plugin: \"?(.+?)\"? not found", re.IGNORECASE),
-     lambda m: f"No está instalado el plugin «{m[1]}»."),
+     lambda m: t("No está instalado el plugin «{plugin}».", plugin=m[1])),
 ]
 
 
@@ -104,7 +105,7 @@ def traducir(mensaje: str) -> str:
         m = patron.match(mensaje)
         if m:
             return texto(m)
-    return f"Rainmeter dice: {mensaje}"
+    return t("Rainmeter dice: {mensaje}", mensaje=mensaje)
 
 
 # ------------------------------------------------------------------ problemas

@@ -10,6 +10,8 @@ import difflib
 import re
 from dataclasses import dataclass
 
+from .idioma import t
+
 ERROR, AVISO = "error", "aviso"
 
 
@@ -125,11 +127,11 @@ def _leer(lineas: list[str]) -> tuple[list[_Seccion], list[Problema]]:
         mc = _RE_CLAVE.match(linea)
         if not mc:
             problemas.append(Problema(i, 0, len(linea), AVISO,
-                                      "Línea sin «=»: Rainmeter la ignora. Si es una nota, empiézala con «;»."))
+                                      t("Línea sin «=»: Rainmeter la ignora. Si es una nota, empiézala con «;».")))
             continue
         if actual is None:
             problemas.append(Problema(i, 0, len(linea), AVISO,
-                                      "Esta opción está fuera de cualquier [Sección]: Rainmeter la ignora."))
+                                      t("Esta opción está fuera de cualquier [Sección]: Rainmeter la ignora.")))
             continue
         clave, valor = mc.group(2).strip(), mc.group(3)
         col_valor = mc.end(2) + linea[mc.end(2):].index("=") + 1
@@ -155,8 +157,9 @@ def analizar(lineas: list[str], variables_externas=None, secciones_externas=None
         previa = por_nombre.get(s.nombre.lower())
         if previa:
             problemas.append(Problema(s.linea, 0, len(lineas[s.linea]), ERROR,
-                                      f"Sección repetida: [{s.nombre}] ya existe en la línea {previa.linea + 1}. "
-                                      "Cámbiale el nombre a una de las dos."))
+                                      t("Sección repetida: [{seccion}] ya existe en la línea {linea}. "
+                                        "Cámbiale el nombre a una de las dos.", seccion=s.nombre,
+                                        linea=previa.linea + 1)))
         else:
             por_nombre[s.nombre.lower()] = s
 
@@ -195,16 +198,17 @@ def analizar(lineas: list[str], variables_externas=None, secciones_externas=None
         # sección sin tipo
         if not s.tipo and not es_include and s.nombre.lower() not in usados_como_estilo:
             problemas.append(Problema(s.linea, 0, len(lineas[s.linea]), AVISO,
-                                      f"[{s.nombre}] no tiene «Meter=» ni «Measure=»: no se dibuja ni mide nada. "
-                                      "Agrega una, o úsala como estilo con MeterStyle."))
+                                      t("[{seccion}] no tiene «Meter=» ni «Measure=»: no se dibuja ni mide nada. "
+                                        "Agrega una, o úsala como estilo con MeterStyle.", seccion=s.nombre)))
 
         # opciones repetidas (exactamente la misma clave)
         for filas in s.exactas.values():
             for f in filas[1:]:
                 clave = _RE_CLAVE.match(lineas[f]).group(2).strip()
                 problemas.append(Problema(f, 0, len(lineas[f]), AVISO,
-                                          f"«{clave}» está repetida en [{s.nombre}] (también en la línea "
-                                          f"{filas[0] + 1}). Deja solo una."))
+                                          t("«{clave}» está repetida en [{seccion}] (también en la línea "
+                                            "{linea}). Deja solo una.", clave=clave, seccion=s.nombre,
+                                            linea=filas[0] + 1)))
 
         for base, filas in s.claves.items():
             for (f, clave, valor, col) in filas:
@@ -219,22 +223,25 @@ def analizar(lineas: list[str], variables_externas=None, secciones_externas=None
                     sugerida = _parecida(base, OPCIONES_CONOCIDAS)
                     if sugerida:
                         problemas.append(Problema(f, ini_clave, fin_clave, ERROR,
-                                                  f"«{clave}» no es una opción de Rainmeter. ¿Quisiste decir "
-                                                  f"«{_nombre_bonito(sugerida)}»?"))
+                                                  t("«{clave}» no es una opción de Rainmeter. ¿Quisiste decir "
+                                                    "«{sugerida}»?", clave=clave,
+                                                    sugerida=_nombre_bonito(sugerida))))
 
                 # tipo de meter / medida
                 if base in ("meter", "measure") and not es_variables:
                     tipos = TIPOS_METER if base == "meter" else TIPOS_MEASURE
                     if valor and not _tiene_variable(valor) and valor.lower() not in {t.lower() for t in tipos}:
                         sug = _parecida(valor, tipos, 0.75)
-                        que = "meter" if base == "meter" else "medida"
+                        que = "meter" if base == "meter" else t("medida")
                         if sug:      # casi seguro un error de tipeo
                             problemas.append(Problema(f, ini_valor, fin_valor, ERROR,
-                                                      f"«{valor}» no es un tipo de {que}. ¿Quisiste decir «{sug}»?"))
+                                                      t("«{valor}» no es un tipo de {que}. ¿Quisiste decir «{sug}»?",
+                                                        valor=valor, que=que, sug=sug)))
                         else:        # puede ser un tipo nuevo que no conozco: solo avisar
                             problemas.append(Problema(f, ini_valor, fin_valor, AVISO,
-                                                      f"No reconozco «{valor}» como tipo de {que}. "
-                                                      f"Los habituales son: {', '.join(tipos)}."))
+                                                      t("No reconozco «{valor}» como tipo de {que}. "
+                                                        "Los habituales son: {tipos}.", valor=valor, que=que,
+                                                        tipos=", ".join(tipos))))
 
                 # referencias a otras secciones
                 if base == "measurename" and valor and not _tiene_variable(valor):
@@ -242,29 +249,31 @@ def analizar(lineas: list[str], variables_externas=None, secciones_externas=None
                     destino = por_nombre.get(nombre.lower())
                     if destino is None and nombre.lower() not in externas:
                         sug = _parecida(nombre, [x.nombre for x in secciones if x.tipo.startswith("measure")], 0.6)
-                        extra = f" ¿Quisiste decir «{sug}»?" if sug else ""
+                        extra = t(" ¿Quisiste decir «{sug}»?", sug=sug) if sug else ""
                         problemas.append(Problema(f, ini_valor, fin_valor, ERROR,
-                                                  f"No existe ninguna medida llamada [{nombre}].{extra}"))
+                                                  t("No existe ninguna medida llamada [{nombre}].", nombre=nombre)
+                                                  + extra))
                     elif destino is not None and not destino.tipo.startswith("measure"):
                         problemas.append(Problema(f, ini_valor, fin_valor, ERROR,
-                                                  f"[{nombre}] no es una medida (no tiene «Measure=»). "
-                                                  "MeasureName debe apuntar a una medida."))
+                                                  t("[{nombre}] no es una medida (no tiene «Measure=»). "
+                                                    "MeasureName debe apuntar a una medida.", nombre=nombre)))
                 if base == "meterstyle" and valor and not _tiene_variable(valor):
                     for nombre in (n.strip() for n in re.split(r"[|,]", valor) if n.strip()):
                         if nombre.lower() not in por_nombre and nombre.lower() not in externas:
                             p = lineas[f].find(nombre, col)
                             problemas.append(Problema(f, p, p + len(nombre), ERROR,
-                                                      f"No existe ningún estilo llamado [{nombre}]."))
+                                                      t("No existe ningún estilo llamado [{nombre}].",
+                                                        nombre=nombre)))
 
                 # variables sin definir
                 for m in _RE_VARIABLE.finditer(lineas[f], col):
                     nombre = re.sub(r"@\d+$", "", m.group(1))
                     if nombre.upper() not in definidas:
                         sug = _parecida(nombre, nombres_variables, 0.7)
-                        extra = f" ¿Quisiste decir #{sug}#?" if sug else ""
+                        extra = t(" ¿Quisiste decir #{sug}#?", sug=sug) if sug else ""
                         problemas.append(Problema(f, m.start(), m.end(), AVISO,
-                                                  f"La variable #{nombre}# no está definida en [Variables] ni en "
-                                                  f"el Variables.inc del tema.{extra}"))
+                                                  t("La variable #{nombre}# no está definida en [Variables] ni en "
+                                                    "el Variables.inc del tema.", nombre=nombre) + extra))
 
                 if es_variables:
                     continue
@@ -276,8 +285,9 @@ def analizar(lineas: list[str], variables_externas=None, secciones_externas=None
                             continue
                         if m.group(1).lower() in por_nombre and not tiene_dinamicas(s):
                             problemas.append(Problema(f, m.start(), m.end(), AVISO,
-                                                      f"Usas [{m.group(1)}] pero [{s.nombre}] no tiene "
-                                                      "«DynamicVariables=1»: el valor no se actualizará."))
+                                                      t("Usas [{usada}] pero [{seccion}] no tiene "
+                                                        "«DynamicVariables=1»: el valor no se actualizará.",
+                                                        usada=m.group(1), seccion=s.nombre)))
 
                 # medida escrita sin corchetes dentro de una fórmula de un meter
                 if s.tipo.startswith("meter") and base not in ("formula",) and not base.startswith("ifcondition") \
@@ -287,26 +297,27 @@ def analizar(lineas: list[str], variables_externas=None, secciones_externas=None
                         if m.group(0).lower() in medidas and _dentro_de_parentesis(sin_refs[col:], m.start()):
                             p = col + m.start()
                             problemas.append(Problema(f, p, p + len(m.group(0)), ERROR,
-                                                      f"En las opciones de un meter, las medidas van entre corchetes: "
-                                                      f"[{m.group(0)}] (y la sección necesita DynamicVariables=1)."))
+                                                      t("En las opciones de un meter, las medidas van entre "
+                                                        "corchetes: [{medida}] (y la sección necesita "
+                                                        "DynamicVariables=1).", medida=m.group(0))))
 
                 # paréntesis / corchetes
                 if base not in _TEXTO_LIBRE and valor.count("(") != valor.count(")"):
                     problemas.append(Problema(f, ini_valor, fin_valor, ERROR,
-                                              "Los paréntesis no están balanceados: falta un «(» o un «)»."))
+                                              t("Los paréntesis no están balanceados: falta un «(» o un «)».")))
                 if _es_accion(base) and _sin_charrefs(valor).count("[") != _sin_charrefs(valor).count("]"):
                     problemas.append(Problema(f, ini_valor, fin_valor, ERROR,
-                                              "Los corchetes no están balanceados: cada acción va entre [ ]."))
+                                              t("Los corchetes no están balanceados: cada acción va entre [ ].")))
 
                 # colores
                 if base.endswith("color") or base == "imagetint":
                     if valor and not any(c in valor for c in "#[(") and not (_RE_RGB.match(valor) or _RE_HEX.match(valor)):
                         problemas.append(Problema(f, ini_valor, fin_valor, ERROR,
-                                                  "Color no válido. Usa R,G,B o R,G,B,Transparencia (números de 0 a 255), "
-                                                  "p. ej. 96,165,250."))
+                                                  t("Color no válido. Usa R,G,B o R,G,B,Transparencia (números de "
+                                                    "0 a 255), p. ej. 96,165,250.")))
                     elif _RE_RGB.match(valor) and any(int(n) > 255 for n in re.findall(r"\d+", valor)):
                         problemas.append(Problema(f, ini_valor, fin_valor, ERROR,
-                                                  "Color no válido: cada número debe estar entre 0 y 255."))
+                                                  t("Color no válido: cada número debe estar entre 0 y 255.")))
 
     problemas.sort(key=lambda p: (p.linea, p.inicio))
     return problemas
