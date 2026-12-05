@@ -1,0 +1,2 @@
+customtkinter>=5.2
+mcp>=2.3  # solo para el servidor MCP (que una IA arme widgets); la app no lo necesita

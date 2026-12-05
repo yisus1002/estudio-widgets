@@ -1,0 +1,12 @@
+# entorno y cachés de Python
+.venv/
+__pycache__/
+*.pyc
+
+# lo que genera empaquetado\construir.ps1 (el instalador se sube como Release, no al código)
+empaquetado/build/
+empaquetado/dist/
+empaquetado/salida/
+
+# configuración MCP de este equipo (rutas locales); la app la genera con «Conectar con IA»
+.mcp.json
