@@ -10,3 +10,4 @@ empaquetado/salida/
 
 # configuración MCP de este equipo (rutas locales); la app la genera con «Conectar con IA»
 .mcp.json
+video/
