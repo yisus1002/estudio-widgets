@@ -26,7 +26,7 @@ def detectar_codificacion(datos: bytes) -> str:
 
 def leer_texto(ruta: Path) -> tuple[str, str]:
     """Devuelve (texto, codificacion)."""
-    datos = Path(ruta).read_bytes()
+    datos = con_reintentos(Path(ruta).read_bytes)      # Rainmeter lo bloquea un instante al cargarlo
     cod = detectar_codificacion(datos)
     return datos.decode(cod), cod
 

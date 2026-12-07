@@ -94,6 +94,12 @@ class Asistente(unittest.TestCase):
         o = self.doc().opciones("Titulo")
         self.assertEqual((o["text"], o["fontsize"], o["fontcolor"], o["stringalign"]),
                          ("Mi panel", "20", "255,0,0", "Right"))
+        # x junto con alineación: la x pedida es la final (antes la alineación la corría)
+        a.cambiar(self.w, "Titulo", x=280, alineacion="derecha", **self.kw)
+        self.assertEqual(self.doc().opciones("Titulo")["x"], "280")
+        a.cambiar(self.w, "Titulo", x=20, alineacion="izquierda", **self.kw)
+        self.assertEqual((self.doc().opciones("Titulo")["x"], self.doc().opciones("Titulo")["stringalign"]),
+                         ("20", "Left"))
         a.cambiar(self.w, "Titulo", dato="hora", **self.kw)
         self.assertTrue(self.doc().opciones("Titulo")["measurename"].startswith("MedidaHora"))
         a.cambiar(self.w, "Titulo", dato="ninguno", **self.kw)

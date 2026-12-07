@@ -359,7 +359,9 @@ def cambiar(widget: str, pieza: str, x: float | None = None, y: float | None = N
             lado = ALINEACIONES.get(alineacion.strip().lower())
             if lado is None:
                 raise ErrorAsistente("alineacion: izquierda, centro o derecha.")
-            doc.cambiar_alineacion(n, lado, a.diseno())
+            doc.cambiar_alineacion(n, lado, a.diseno())   # deja el texto donde estaba…
+            if x is not None:                              # …salvo que se pidió una X: esa manda
+                doc.poner(n, "X", f"{x:g}")                # (con derecha/centro, X es el borde/centro)
             hecho.append("alineación")
     elif tipo == "shape":
         if forma:
